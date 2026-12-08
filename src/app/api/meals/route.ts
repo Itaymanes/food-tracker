@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireEmail } from "@/auth";
+import { requireEmail } from "@/lib/auth/server";
 import { saveMealSchema } from "@/lib/meal";
 import { getDay, saveMeal } from "@/lib/meals-repo";
 

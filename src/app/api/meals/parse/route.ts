@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireEmail } from "@/auth";
+import { requireEmail } from "@/lib/auth/server";
 import { parseRequestSchema, totalKcal } from "@/lib/meal";
 import { stubParse } from "@/lib/parse/stub";
 

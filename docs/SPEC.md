@@ -45,7 +45,7 @@ Android Chrome (PWA)
    │  HTTPS
    ▼
 Next.js app (TypeScript) on Vercel
-   ├─ Auth.js (Google provider) + email allowlist
+   ├─ Neon Auth (Google sign-in) + email allowlist
    ├─ API routes / server actions
    │     ├─ POST /api/meals/parse      → LLM step A (understanding)
    │     ├─ POST /api/meals/estimate   → LLM step B (calories)
@@ -59,8 +59,8 @@ Next.js app (TypeScript) on Vercel
 |---|---|---|
 | Framework | Next.js (App Router) + TypeScript | UI and API in one repo; deploys to Vercel with no setup |
 | Hosting | Vercel (free tier) | HTTPS by default (a PWA requires it); preview deploys |
-| Auth | Auth.js (NextAuth) Google provider | Standard; the allowlist is checked in the `signIn` callback |
-| DB | Postgres (Neon free tier) + Drizzle | Relational data (days → meals → items); simple migrations |
+| Auth | Neon Auth (Managed Better Auth), Google sign-in | No Google Cloud setup needed; the allowlist is checked by the app |
+| DB | Neon Postgres (free tier, Frankfurt) + Drizzle | Relational data (days → meals → items); simple migrations |
 | UI | Tailwind + a small component set | Mobile first |
 | PWA | `manifest.webmanifest` + a minimal service worker | Can be installed on Android |
 | LLM | OpenAI API (key supplied later), **Structured Outputs (JSON schema)** | Model set in env; a fast model for step A and a stronger one for B if needed |
@@ -74,7 +74,7 @@ Next.js app (TypeScript) on Vercel
 
 ## 5. Allowlist / access
 
-- Check in the Auth.js `signIn` callback: reject if `email_verified` is false or the email is not in `ALLOWED_EMAILS`.
+- Sign-in is Google only (email/password is off in Neon Auth). The app rejects any signed-in email not in `ALLOWED_EMAILS`.
 - Middleware protects every route except `/login` and the auth endpoints.
 - Every API route checks the session again (defence in depth).
 - Later: move the allowlist to a DB table with a small admin page.

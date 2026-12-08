@@ -1,10 +1,13 @@
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { requireEmail, signOut } from "@/auth";
+import { requireEmail } from "@/lib/auth/server";
+import { SignOutButton } from "./login/buttons";
 import { localTime } from "@/lib/dates";
 import { getDay } from "@/lib/meals-repo";
 import { MealEntry } from "./meal-entry";
 
 export default async function Home() {
+  await connection(); // per-request: reads the session cookie
   const email = await requireEmail();
   if (!email) redirect("/login");
   const day = await getDay(email);
@@ -18,14 +21,7 @@ export default async function Home() {
             {day.totalKcal.toLocaleString()} <span className="text-lg font-normal">kcal</span>
           </p>
         </div>
-        <form
-          action={async () => {
-            "use server";
-            await signOut({ redirectTo: "/login" });
-          }}
-        >
-          <button className="text-sm text-neutral-500 underline">Sign out</button>
-        </form>
+        <SignOutButton />
       </header>
 
       <MealEntry />
