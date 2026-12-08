@@ -1,12 +1,12 @@
 import "server-only";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { mealItems, meals, users } from "@/db/schema";
 import { localDate } from "@/lib/dates";
 import { totalKcal, type SaveMealInput } from "@/lib/meal";
 
 export async function getOrCreateUser(email: string, name?: string | null) {
-  const [user] = await db
+  const [user] = await getDb()
     .insert(users)
     .values({ email, name: name ?? null })
     .onConflictDoUpdate({ target: users.email, set: { email } })
@@ -17,7 +17,7 @@ export async function getOrCreateUser(email: string, name?: string | null) {
 export async function saveMeal(email: string, input: SaveMealInput, now = new Date()) {
   const user = await getOrCreateUser(email);
   const total = totalKcal(input.items);
-  return db.transaction(async (tx) => {
+  return getDb().transaction(async (tx) => {
     const [meal] = await tx
       .insert(meals)
       .values({
@@ -51,13 +51,13 @@ export async function saveMeal(email: string, input: SaveMealInput, now = new Da
 export async function getDay(email: string, date?: string) {
   const user = await getOrCreateUser(email);
   const day = date ?? localDate(new Date(), user.timeZone);
-  const rows = await db
+  const rows = await getDb()
     .select()
     .from(meals)
     .where(and(eq(meals.userId, user.id), eq(meals.localDate, day), eq(meals.status, "saved")))
     .orderBy(desc(meals.eatenAt));
   const items = rows.length
-    ? await db
+    ? await getDb()
         .select()
         .from(mealItems)
         .where(inArray(mealItems.mealId, rows.map((m) => m.id)))

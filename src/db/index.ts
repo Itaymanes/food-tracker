@@ -1,18 +1,18 @@
 import "server-only";
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
 
-const globalForDb = globalThis as unknown as { sql?: ReturnType<typeof postgres> };
+type Db = PostgresJsDatabase<typeof schema>;
+const globalForDb = globalThis as unknown as { db?: Db };
 
-function client() {
+/** Connects on first use, so builds and pages that don't touch the DB work without DATABASE_URL. */
+export function getDb(): Db {
+  if (globalForDb.db) return globalForDb.db;
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
   // prepare:false keeps it compatible with pooled (pgbouncer) Neon URLs.
-  return postgres(url, { max: 1, prepare: false });
+  const db = drizzle(postgres(url, { max: 1, prepare: false }), { schema });
+  globalForDb.db = db;
+  return db;
 }
-
-const sql = globalForDb.sql ?? client();
-if (process.env.NODE_ENV !== "production") globalForDb.sql = sql;
-
-export const db = drizzle(sql, { schema });
