@@ -1,0 +1,52 @@
+import {
+  date,
+  index,
+  integer,
+  pgTable,
+  real,
+  serial,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  timeZone: text("time_zone").notNull().default("Asia/Jerusalem"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const meals = pgTable("meals", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  eatenAt: timestamp("eaten_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Calendar day in the user's time zone; daily totals group on this. */
+  localDate: date("local_date").notNull(),
+  /** Optional: breakfast | lunch | dinner | snack */
+  mealType: text("meal_type"),
+  rawText: text("raw_text").notNull(),
+  status: text("status").notNull().default("saved"),
+  totalKcal: integer("total_kcal").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("meals_user_day_idx").on(t.userId, t.localDate)]);
+
+export const mealItems = pgTable("meal_items", {
+  id: serial("id").primaryKey(),
+  mealId: integer("meal_id")
+    .notNull()
+    .references(() => meals.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  name: text("name").notNull(),
+  nameEn: text("name_en"),
+  variant: text("variant"),
+  quantity: real("quantity"),
+  unit: text("unit"),
+  preparation: text("preparation"),
+  gramsEstimate: real("grams_estimate"),
+  kcal: integer("kcal").notNull().default(0),
+  basis: text("basis"),
+  source: text("source").notNull().default("llm"),
+}, (t) => [index("meal_items_meal_idx").on(t.mealId)]);
