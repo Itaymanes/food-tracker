@@ -36,18 +36,19 @@ function spread(options: ConfirmOption[]): ConfirmOption[] {
 
 /**
  * The estimate for one matched item, plus a question when what the user wrote can mean
- * foods 50+ kcal apart for this item's own amount (never the whole meal). The possible
- * meanings are the entry each database matched (when they disagree, the words fit two
- * different foods) and any alternatives the model offered when it wasn't sure.
+ * foods 50+ kcal apart for this item's own amount (never the whole meal). Only when the
+ * model isn't sure what was meant: the possible meanings are then the matched entries
+ * and the alternatives it offered.
  */
 export function estimateFromMatch(m: Match, lang: "he" | "en"): Estimate {
   const picked = [m.usda, m.moh].filter((f): f is Food => f !== null);
   const base = nutritionFor(m.grams, picked, m.note, lang, m.inIngredients);
 
-  const meanings = [
-    ...picked.map((f) => option(m.grams, [f], m.note, lang)),
-    ...(m.sure ? [] : m.alternatives.map((f) => option(m.grams, [f], m.note, lang))),
-  ];
+  // When the model is sure what the food is, the two databases' entries are the same food
+  // and are averaged: a difference between databases is not a question for the user.
+  const meanings = m.sure
+    ? []
+    : [...picked, ...m.alternatives].map((f) => option(m.grams, [f], m.note, lang));
   const options = spread(meanings).slice(0, 4);
   const confirm: Confirm | null = options.length >= 2 ? { reason: "ambiguous", question: QUESTION[lang], options } : null;
   return { ...base, confirm };

@@ -19,6 +19,7 @@ import {
   type Row,
   type RowPatch,
 } from "@/lib/rows";
+import { photoToDataUrl } from "@/lib/photo";
 import { ItemRow } from "./item-row";
 
 type Stage = "idle" | "parsing" | "review" | "saving";
@@ -33,6 +34,8 @@ export type SavedMeal = { id: number; rawText: string; mealType: string | null; 
 export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
   const router = useRouter();
   const [text, setText] = useState(meal?.rawText ?? "");
+  /** A photo of the meal (shrunk data URL), sent to the parser with the text. Not stored. */
+  const [photo, setPhoto] = useState<string | null>(null);
   const [initialRows] = useState<Row[]>(() => (meal ? fromSaved(meal.items) : []));
   const [rows, setRows] = useState<Row[]>(initialRows);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -118,7 +121,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
       const res = await fetch("/api/meals/parse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, image: photo ?? undefined }),
       });
       const data = (await res.json().catch(() => ({}))) as { items?: MealItem[]; notes?: string | null; error?: string };
       if (!res.ok || !data.items) throw new Error(data.error);
@@ -160,7 +163,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
       const res = await fetch(meal ? `/api/meals/${meal.id}` : "/api/meals", {
         method: meal ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rawText: text, items: toSavedItems(rows), mealType: mealType || null, localDate: date }),
+        body: JSON.stringify({ rawText: text.trim() || describeRows(rows), items: toSavedItems(rows), mealType: mealType || null, localDate: date }),
       });
       if (!res.ok) throw new Error();
       if (meal) {
@@ -169,6 +172,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
         return;
       }
       setText("");
+      setPhoto(null);
       resetList([]);
       setNotes(null);
       setMealType("");
@@ -194,6 +198,25 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
     router.refresh();
   }
 
+  /** Back to the text step when what's being analyzed changes. */
+  function inputChanged() {
+    if (stage === "review") {
+      resetList([]);
+      setStage("idle");
+    }
+  }
+
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    try {
+      setPhoto(await photoToDataUrl(file));
+      inputChanged();
+    } catch {
+      setError("Couldn't read this photo. Try another one.");
+    }
+  }
+
   const busy = stage === "parsing" || stage === "saving";
   const ready = readyToSave(rows);
 
@@ -209,18 +232,47 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
         value={text}
         onChange={(e) => {
           setText(e.target.value);
-          if (stage === "review") {
-            resetList([]);
-            setStage("idle");
-          }
+          inputChanged();
         }}
-        placeholder="1 cup of water, salad of 5 tomatoes, 3 cucumbers, 1 onion, 1 tbsp oil"
+        placeholder={photo ? "Anything the photo doesn't show (optional)" : "1 cup of water, salad of 5 tomatoes, 3 cucumbers, 1 onion, 1 tbsp oil"}
         className="w-full rounded-xl border border-neutral-200 p-3 text-base dark:border-neutral-700 dark:bg-neutral-950"
       />
+      {!meal &&
+        (photo ? (
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL */}
+            <img src={photo} alt="Meal photo" className="h-20 w-20 rounded-xl object-cover" data-testid="photo-preview" />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setPhoto(null);
+                inputChanged();
+              }}
+              className="text-sm text-neutral-500"
+            >
+              Remove photo
+            </button>
+          </div>
+        ) : (
+          <label className="self-start cursor-pointer rounded-lg px-1 text-sm font-medium text-green-700">
+            📷 Add a photo
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              data-testid="photo-input"
+              onChange={(e) => {
+                void pickPhoto(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        ))}
       {stage !== "review" && stage !== "saving" && (
         <button
           onClick={analyze}
-          disabled={busy || !text.trim()}
+          disabled={busy || (!text.trim() && !photo)}
           className="rounded-xl bg-green-600 py-3 font-medium text-white disabled:opacity-50"
         >
           {stage === "parsing" ? "Analyzing…" : "Analyze"}
@@ -313,7 +365,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           <p>{error}</p>
           {stage === "idle" && (
             <div className="flex gap-2">
-              <button onClick={analyze} disabled={!text.trim()} className="rounded-lg border border-red-200 px-3 py-1">
+              <button onClick={analyze} disabled={!text.trim() && !photo} className="rounded-lg border border-red-200 px-3 py-1">
                 Retry
               </button>
               <button onClick={enterManually} className="rounded-lg border border-neutral-200 px-3 py-1 text-neutral-600">
@@ -325,6 +377,15 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
       )}
     </section>
   );
+}
+
+/** A name for a meal entered by photo only: "espresso, milk, banana". */
+function describeRows(rows: Row[]): string {
+  return rows
+    .map((r) => r.name.trim())
+    .filter(Boolean)
+    .join(", ")
+    .slice(0, 2000);
 }
 
 /** The meal's items, in order. */

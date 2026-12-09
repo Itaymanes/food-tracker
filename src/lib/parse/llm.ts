@@ -51,6 +51,19 @@ export const PARSE_SCHEMA = {
   },
 } as const;
 
+/**
+ * With a photo: the same, plus photo_foods written first, so the model lists everything in
+ * the photo before applying the note (without it, a note often made it drop foods it saw).
+ */
+const PHOTO_SCHEMA = {
+  ...PARSE_SCHEMA,
+  required: ["photo_foods", ...PARSE_SCHEMA.required],
+  properties: {
+    photo_foods: { type: "array", items: { type: "string" }, description: "Every food and drink visible in the photo, before reading the note" },
+    ...PARSE_SCHEMA.properties,
+  },
+};
+
 const responseSchema = z.object({
   items: z.array(
     z.object({
@@ -68,6 +81,7 @@ const responseSchema = z.object({
     }),
   ),
   notes: z.string().nullable(),
+  photo_foods: z.array(z.string()).optional(),
 });
 
 export const PARSE_SYSTEM_PROMPT = `You turn a person's free-text description of what they ate or drank into a list of separate ingredients.
@@ -76,7 +90,7 @@ Language: the user message says which language to use. Write every text field (n
 
 Rules:
 - One item per ingredient. When the text says what a dish is made of, list those ingredients with part_of set to the dish ("salad of 5 tomatoes, 3 cucumbers" -> tomato and cucumber, part_of "salad"; "omelette of 2 eggs" -> 2 eggs, preparation fried, part_of "omelette"). Never add a separate item for the dish itself when its ingredients are listed. Keep a dish as one item when its ingredients are not given ("a slice of pizza", "schnitzel").
-- From a photo: list the foods you can see, with amounts estimated from the portion size, and ask about what a photo can't show when it matters for calories (oil or butter used, sugar in a drink, type of milk). The person's note, if any, overrides what you see.
+- From a photo: list the foods you can see, with amounts estimated from the portion size, and ask about what a photo can't show when it matters for calories (oil or butter used, sugar in a drink, type of milk). With a note as well: first list every food in the photo, then apply the note: change the amounts or kinds it mentions, add foods it mentions that the photo doesn't show, and remove only foods it says were not eaten. Every other food in the photo stays.
 - Additions are their own items: milk or sugar in coffee or tea, butter or spread on bread, dressing or oil on a salad. Use part_of for what they were added to. What they were added to is listed too when it is a food or drink of its own (coffee with milk -> coffee and milk; bread with butter -> bread and butter), but not when it is just the dish's name (salad).
 - Never add ingredients that are not in the text.
 - quantity: the number written; "a"/"an"/"one" or a unit word without a number means 1. Use null only when no amount is implied at all.
@@ -121,9 +135,11 @@ export async function llmParse(text: string, image?: string): Promise<ParseResul
     system: PARSE_SYSTEM_PROMPT,
     user: { text: `Write all text fields in ${language}.\n\n${what}`, images: image ? [image] : [] },
     schemaName: "meal_items",
-    schema: PARSE_SCHEMA,
+    schema: image ? PHOTO_SCHEMA : PARSE_SCHEMA,
     // "none" is about twice as fast and as accurate on the eval set (scripts/eval-parse.mts).
-    reasoningEffort: process.env.LLM_REASONING_PARSE || "none",
+    // Photos need a little reasoning to combine what's seen with the note.
+    reasoningEffort: image ? process.env.LLM_REASONING_PHOTO || "low" : process.env.LLM_REASONING_PARSE || "none",
+    timeoutMs: image ? 40_000 : 20_000,
   });
   const parsed = responseSchema.safeParse(res.data);
   if (!parsed.success) throw new LlmError("OpenAI response did not match the schema");

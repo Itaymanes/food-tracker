@@ -15,7 +15,7 @@ test("add a meal, see it in today's total, then delete it", async ({ page }) => 
   expect(after).toBeGreaterThan(before);
 
   // Clean up: open the meal just saved and delete it.
-  await page.getByText("1 cup of water, 2 eggs").first().click();
+  await page.getByTestId("saved-meal").filter({ hasText: "eggs" }).first().click();
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete meal" }).click();
   await expect(total).toHaveText(new RegExp(`^${before.toLocaleString()}`));

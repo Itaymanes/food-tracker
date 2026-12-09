@@ -100,21 +100,23 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                 className="block rounded-xl bg-white p-3 shadow-sm dark:bg-neutral-900"
                 data-testid="saved-meal"
               >
-                <div className="flex justify-between gap-3 text-sm text-neutral-500">
+                <div className="flex justify-between gap-3 text-xs text-neutral-400">
                   <span>
                     {localTime(m.eatenAt, day.timeZone)}
                     {m.mealType ? ` · ${m.mealType}` : ""}
                   </span>
-                  <span className="font-medium text-neutral-800 dark:text-neutral-200">{m.totalKcal} kcal</span>
+                  <span>{m.totalKcal} kcal</span>
                 </div>
-                <p dir="auto" className="mt-1 line-clamp-2">
-                  {m.rawText}
-                </p>
-                {m.totalProtein !== null && (
-                  <p className="mt-1 text-xs text-neutral-400">
-                    P {Math.round(m.totalProtein)} g · C {Math.round(m.totalCarbs ?? 0)} g · F {Math.round(m.totalFat ?? 0)} g
-                  </p>
-                )}
+                <ul className="mt-1 flex flex-col gap-0.5" data-testid="saved-meal-items">
+                  {m.items.map((it) => (
+                    <li key={it.id} className="flex justify-between gap-3">
+                      <span dir="auto" className="min-w-0">
+                        {[it.quantity, it.unit, it.name].filter((p) => p !== null && p !== "").join(" ")}
+                      </span>
+                      <span className="shrink-0 text-neutral-500">{it.kcal} kcal</span>
+                    </li>
+                  ))}
+                </ul>
               </Link>
             </li>
           ))}

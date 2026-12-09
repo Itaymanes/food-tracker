@@ -13,8 +13,8 @@ const match = (m: Partial<Match>): Match => ({
 });
 
 describe("estimateFromMatch", () => {
-  it("asks what was meant when the matched foods are 50+ kcal apart for this item's amount", () => {
-    const e = estimateFromMatch(match({ grams: 200, usda: usdaHummus, moh: mohHummus }), "en");
+  it("asks what was meant when unsure and the matched foods are 50+ kcal apart for this item's amount", () => {
+    const e = estimateFromMatch(match({ grams: 200, usda: usdaHummus, moh: mohHummus, sure: false }), "en");
     expect(e.kcal).toBe(446); // the average until the user chooses
     expect(e.confirm?.reason).toBe("ambiguous");
     expect(e.confirm?.options.map((o) => [o.label, o.kcal])).toEqual([
@@ -25,7 +25,15 @@ describe("estimateFromMatch", () => {
 
   it("accepts an imperfect match under 50 kcal for this item's amount", () => {
     // 92 kcal/100 g apart, but only 46 kcal for 50 g.
-    expect(estimateFromMatch(match({ grams: 50, usda: usdaHummus, moh: mohHummus }), "en").confirm).toBeNull();
+    expect(estimateFromMatch(match({ grams: 50, usda: usdaHummus, moh: mohHummus, sure: false }), "en").confirm).toBeNull();
+  });
+
+  it("doesn't ask about a difference between the databases when the food is clear", () => {
+    const usda = food("usda:10", "usda", "Croissants, butter", 406);
+    const moh = food("moh:10", "moh", "Croissant, butter", 513);
+    const e = estimateFromMatch(match({ grams: 60, usda, moh, sure: true }), "en");
+    expect(e.confirm).toBeNull();
+    expect(e.kcal).toBe(276); // the average of 244 and 308
   });
 
   it("asks when unsure and another meaning is 50+ kcal away", () => {
