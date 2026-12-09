@@ -53,9 +53,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <Link href="/week" className="text-green-700">
               Week
             </Link>
-            <Link href="/history" className="text-green-700">
-              History
-            </Link>
             <Link href="/profile" className="text-green-700">
               Profile
             </Link>
@@ -67,12 +64,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </p>
         {target && (
           <p className="text-sm font-medium" data-testid="day-left">
-            {day.totalKcal <= target.target ? (
-              <span className="text-green-700">{(target.target - day.totalKcal).toLocaleString()} kcal left</span>
+            {day.totalKcal <= target ? (
+              <span className="text-green-700">{(target - day.totalKcal).toLocaleString()} kcal left</span>
             ) : (
-              <span className="text-amber-700">{(day.totalKcal - target.target).toLocaleString()} kcal over</span>
+              <span className="text-amber-700">{(day.totalKcal - target).toLocaleString()} kcal over</span>
             )}
-            <span className="font-normal text-neutral-500"> of {target.target.toLocaleString()}</span>
+            <span className="font-normal text-neutral-500"> of {target.toLocaleString()}</span>
           </p>
         )}
         {!target && (

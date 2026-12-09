@@ -4,8 +4,8 @@ import { getDb } from "@/db";
 import { llmCalls } from "@/db/schema";
 import { getOrCreateUser } from "@/lib/meals-repo";
 
-/** At most this many OpenAI calls per user in RATE_WINDOW_MS (a meal is usually 2–3). */
-export const RATE_LIMIT = 40;
+/** At most this many OpenAI calls per user in RATE_WINDOW_MS (a meal is 1 + one per item, plus edits). */
+export const RATE_LIMIT = 150;
 const RATE_WINDOW_MS = 10 * 60_000;
 
 export type LlmStep = "parse" | "estimate" | "summary";

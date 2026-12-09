@@ -55,41 +55,47 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
   // Bumped when the list is replaced, so answers for an old list are dropped.
   const listId = useRef(0);
 
-  /** Estimates every row that has no calories yet and isn't already being estimated. */
-  const flush = useCallback(async () => {
-    const all = rowsRef.current;
-    const todo = all.filter((r) => needsEstimate(r) && !sentRef.current.has(`${r.key}@${r.version}`));
-    if (todo.length === 0) return;
-    const sent = todo.map((r) => ({ key: r.key, version: r.version }));
-    sent.forEach((s) => sentRef.current.add(`${s.key}@${s.version}`));
-    const todoKeys = new Set(todo.map((r) => r.key));
-    const context = all.filter((r) => !todoKeys.has(r.key) && r.name.trim()).map(contextLine);
-    const list = listId.current;
+  /** Estimates one row, with the rest of the meal as context. */
+  const estimateRow = useCallback(
+    async (row: Row) => {
+      const id = `${row.key}@${row.version}`;
+      sentRef.current.add(id);
+      const context = rowsRef.current.filter((r) => r.key !== row.key && r.name.trim()).map(contextLine);
+      const list = listId.current;
+      setInFlight((n) => n + 1);
+      try {
+        const res = await fetch("/api/meals/estimate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items: [toEstimateItem(row)], context }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { estimates?: Estimate[]; error?: string };
+        if (!res.ok || !data.estimates) throw new Error(data.error);
+        if (list === listId.current)
+          commit(applyEstimates(rowsRef.current, [{ key: row.key, version: row.version }], data.estimates));
+      } catch (e) {
+        if (list === listId.current)
+          setEstimateError((e instanceof Error && e.message) || "Couldn't work out the calories. Try again.");
+      } finally {
+        sentRef.current.delete(id);
+        setInFlight((n) => n - 1);
+      }
+    },
+    [commit],
+  );
 
-    setInFlight((n) => n + 1);
+  /** Estimates every row that has no calories yet, each in its own request, all at once. */
+  const flush = useCallback(() => {
     setEstimateError(null);
-    try {
-      const res = await fetch("/api/meals/estimate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: todo.map(toEstimateItem), context }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { estimates?: Estimate[]; error?: string };
-      if (!res.ok || !data.estimates) throw new Error(data.error);
-      if (list === listId.current) commit(applyEstimates(rowsRef.current, sent, data.estimates!));
-    } catch (e) {
-      if (list === listId.current)
-        setEstimateError((e instanceof Error && e.message) || "Couldn't work out the calories. Try again.");
-    } finally {
-      sent.forEach((s) => sentRef.current.delete(`${s.key}@${s.version}`));
-      setInFlight((n) => n - 1);
-    }
-  }, [commit]);
+    rowsRef.current
+      .filter((r) => needsEstimate(r) && !sentRef.current.has(`${r.key}@${r.version}`))
+      .forEach((r) => void estimateRow(r));
+  }, [estimateRow]);
 
   const schedule = useCallback(
     (delay = DEBOUNCE_MS) => {
       if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => void flush(), delay);
+      timerRef.current = setTimeout(flush, delay);
     },
     [flush],
   );
@@ -248,15 +254,10 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           {estimateError && (
             <div role="alert" className="flex items-center justify-between gap-3 text-sm text-red-600">
               <span>{estimateError}</span>
-              <button onClick={() => void flush()} className="rounded-lg border border-red-200 px-3 py-1">
+              <button onClick={flush} className="rounded-lg border border-red-200 px-3 py-1">
                 Retry
               </button>
             </div>
-          )}
-          {rows.some((r) => r.confirm) && (
-            <p className="text-sm text-amber-800 dark:text-amber-300">
-              Items marked ≈ use a middle value until you say what you meant. You can still save.
-            </p>
           )}
           {rows.some((r) => r.notFound) && (
             <p className="text-sm text-red-700">
@@ -326,7 +327,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
   );
 }
 
-/** Rows grouped by dish (partOf), in the order they first appear. */
+/** The meal's items, in order. */
 function ItemList({
   rows,
   openKey,
@@ -344,38 +345,20 @@ function ItemList({
   onDelete: (key: string) => void;
   onChoose: (key: string, index: number) => void;
 }) {
-  const groups: { dish: string | null; rows: Row[] }[] = [];
-  for (const row of rows) {
-    const dish = row.partOf ?? null;
-    const group = groups.find((g) => g.dish === dish && dish !== null);
-    if (group) group.rows.push(row);
-    else groups.push({ dish, rows: [row] });
-  }
   return (
-    <div className="flex flex-col gap-3" data-testid="parsed-items">
-      {groups.map((g, gi) => (
-        <div key={gi} className="flex flex-col">
-          {g.dish && (
-            <p dir="auto" className="text-xs font-medium uppercase tracking-wide text-neutral-400">
-              {g.dish}
-            </p>
-          )}
-          <ul className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800">
-            {g.rows.map((row) => (
-              <ItemRow
-                key={row.key}
-                row={row}
-                open={openKey === row.key}
-                onToggle={() => onToggle(row.key)}
-                onEdit={(patch) => onEdit(row.key, patch)}
-                onKcal={(kcal) => onKcal(row.key, kcal)}
-                onDelete={() => onDelete(row.key)}
-                onChoose={(i) => onChoose(row.key, i)}
-              />
-            ))}
-          </ul>
-        </div>
+    <ul className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800" data-testid="parsed-items">
+      {rows.map((row) => (
+        <ItemRow
+          key={row.key}
+          row={row}
+          open={openKey === row.key}
+          onToggle={() => onToggle(row.key)}
+          onEdit={(patch) => onEdit(row.key, patch)}
+          onKcal={(kcal) => onKcal(row.key, kcal)}
+          onDelete={() => onDelete(row.key)}
+          onChoose={(i) => onChoose(row.key, i)}
+        />
       ))}
-    </div>
+    </ul>
   );
 }

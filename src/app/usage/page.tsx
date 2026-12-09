@@ -18,8 +18,8 @@ export default async function Usage() {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">OpenAI usage</h1>
-        <Link href="/history" className="text-sm text-green-700">
-          History
+        <Link href="/profile" className="text-sm text-green-700">
+          Profile
         </Link>
       </header>
       <p className="text-sm text-neutral-500" data-testid="usage-total">

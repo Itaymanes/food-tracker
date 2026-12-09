@@ -90,3 +90,19 @@ describe("rows", () => {
     expect(saved[0]).not.toHaveProperty("question");
   });
 });
+
+describe("amountFromAnswer", () => {
+  it("reads amounts", async () => {
+    const { amountFromAnswer } = await import("./rows");
+    expect(amountFromAnswer("1 tbsp")).toEqual({ quantity: 1, unit: "tbsp" });
+    expect(amountFromAnswer("½ cup")).toEqual({ quantity: 0.5, unit: "cup" });
+    expect(amountFromAnswer("2 כפות")).toEqual({ quantity: 2, unit: "כפות" });
+    expect(amountFromAnswer("3")).toEqual({ quantity: 3, unit: null });
+  });
+  it("leaves other answers alone", async () => {
+    const { amountFromAnswer } = await import("./rows");
+    expect(amountFromAnswer("olive oil")).toBeNull();
+    expect(amountFromAnswer("No more than a drizzle")).toBeNull();
+    expect(amountFromAnswer("2 tbsp or more")).toBeNull();
+  });
+});

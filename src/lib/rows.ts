@@ -161,3 +161,15 @@ export function toSavedItems(rows: Row[]): MealItem[] {
       name: item.name.trim(),
     }));
 }
+
+/**
+ * An answer that is just an amount ("1 tbsp", "2", "½ cup", "1.5 כוסות") becomes the
+ * row's quantity and unit; anything else ("olive oil", "no sugar") is null.
+ */
+export function amountFromAnswer(choice: string): { quantity: number; unit: string | null } | null {
+  const m = choice.trim().match(/^(\d+(?:[.,]\d+)?|½|¼|¾)\s*([^\d\s]{1,15})?$/);
+  if (!m) return null;
+  const fractions: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75 };
+  const quantity = fractions[m[1]] ?? Number(m[1].replace(",", "."));
+  return { quantity, unit: m[2]?.trim() || null };
+}

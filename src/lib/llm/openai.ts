@@ -4,6 +4,21 @@ export class LlmError extends Error {}
 
 type JsonSchema = Record<string, unknown>;
 
+/** A user message: text, optionally with images (data: URLs or https URLs). */
+export type UserContent = string | { text: string; images: string[] };
+
+function userMessage(content: UserContent) {
+  if (typeof content === "string" || content.images.length === 0)
+    return { role: "user", content: typeof content === "string" ? content : content.text };
+  return {
+    role: "user",
+    content: [
+      { type: "text", text: content.text },
+      ...content.images.map((url) => ({ type: "image_url", image_url: { url, detail: "auto" } })),
+    ],
+  };
+}
+
 export type ChatJsonResult<T> = {
   data: T;
   model: string;
@@ -19,7 +34,7 @@ export type ChatJsonResult<T> = {
 export async function chatJson<T>(opts: {
   model: string;
   system: string;
-  user: string;
+  user: UserContent;
   schemaName: string;
   schema: JsonSchema;
   reasoningEffort?: string;
@@ -37,7 +52,7 @@ export async function chatJson<T>(opts: {
       model: opts.model,
       messages: [
         { role: "system", content: opts.system },
-        { role: "user", content: opts.user },
+        userMessage(opts.user),
       ],
       response_format: {
         type: "json_schema",

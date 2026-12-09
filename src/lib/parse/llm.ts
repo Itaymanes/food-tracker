@@ -75,8 +75,9 @@ export const PARSE_SYSTEM_PROMPT = `You turn a person's free-text description of
 Language: the user message says which language to use. Write every text field (name, unit, part_of, question, options, notes) in that language. name_en is always English.
 
 Rules:
-- One item per ingredient. When the text says what a dish is made of, list those ingredients with part_of set to the dish ("salad of 5 tomatoes, 3 cucumbers" -> tomato and cucumber, part_of "salad"; "omelette of 2 eggs" -> 2 eggs, preparation fried, part_of "omelette"). Keep a dish as one item when its ingredients are not given ("a slice of pizza", "schnitzel").
-- Additions are their own items: milk or sugar in coffee or tea, butter or spread on bread, dressing or oil on a salad. Use part_of for what they were added to.
+- One item per ingredient. When the text says what a dish is made of, list those ingredients with part_of set to the dish ("salad of 5 tomatoes, 3 cucumbers" -> tomato and cucumber, part_of "salad"; "omelette of 2 eggs" -> 2 eggs, preparation fried, part_of "omelette"). Never add a separate item for the dish itself when its ingredients are listed. Keep a dish as one item when its ingredients are not given ("a slice of pizza", "schnitzel").
+- From a photo: list the foods you can see, with amounts estimated from the portion size, and ask about what a photo can't show when it matters for calories (oil or butter used, sugar in a drink, type of milk). The person's note, if any, overrides what you see.
+- Additions are their own items: milk or sugar in coffee or tea, butter or spread on bread, dressing or oil on a salad. Use part_of for what they were added to. What they were added to is listed too when it is a food or drink of its own (coffee with milk -> coffee and milk; bread with butter -> bread and butter), but not when it is just the dish's name (salad).
 - Never add ingredients that are not in the text.
 - quantity: the number written; "a"/"an"/"one" or a unit word without a number means 1. Use null only when no amount is implied at all.
 - unit: the measure as written (cup, tbsp, tsp, g, ml, slice, can, bowl). null when the quantity counts whole items (5 tomatoes).
@@ -109,15 +110,20 @@ export function detectLanguage(text: string): "he" | "en" {
   return hebrew >= latin && hebrew > 0 ? "he" : "en";
 }
 
-export async function llmParse(text: string): Promise<ParseResult> {
+/** `image`: an optional photo of the meal (data URL); the text then adds to or corrects it. */
+export async function llmParse(text: string, image?: string): Promise<ParseResult> {
   const language = detectLanguage(text) === "he" ? "Hebrew" : "English";
+  const what = image
+    ? `The photo shows what I ate.${text ? ` My note about it:\n${text}` : ""}`
+    : `What I ate:\n${text}`;
   const res = await chatJson<unknown>({
     model: parseModel(),
     system: PARSE_SYSTEM_PROMPT,
-    user: `Write all text fields in ${language}.\n\nWhat I ate:\n${text}`,
+    user: { text: `Write all text fields in ${language}.\n\n${what}`, images: image ? [image] : [] },
     schemaName: "meal_items",
     schema: PARSE_SCHEMA,
-    reasoningEffort: process.env.LLM_REASONING_PARSE || "low",
+    // "none" is about twice as fast and as accurate on the eval set (scripts/eval-parse.mts).
+    reasoningEffort: process.env.LLM_REASONING_PARSE || "none",
   });
   const parsed = responseSchema.safeParse(res.data);
   if (!parsed.success) throw new LlmError("OpenAI response did not match the schema");

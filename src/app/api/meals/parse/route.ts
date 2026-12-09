@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   }
   const started = Date.now();
   try {
-    const result = await llmParse(parsed.data.text);
+    const result = await llmParse(parsed.data.text, parsed.data.image);
     await logLlmCall(email, "parse", { ...result, ok: true });
     console.log(
       `[parse] model=${result.model} items=${result.items.length} ms=${result.latencyMs} in=${result.inputTokens} out=${result.outputTokens}`,

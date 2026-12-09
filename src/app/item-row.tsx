@@ -1,18 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { PREPARATIONS, SOURCE_LABELS } from "@/lib/meal";
-import type { Row, RowPatch } from "@/lib/rows";
-
-const PREP_LABELS: Record<string, string> = {
-  fresh: "fresh / raw",
-  fried: "fried",
-  deep_fried: "deep-fried",
-  cooked: "cooked",
-  baked: "baked",
-  grilled: "grilled",
-  unknown: "?",
-};
+import { SOURCE_LABELS } from "@/lib/meal";
+import { amountFromAnswer, type Row, type RowPatch } from "@/lib/rows";
 
 const UNITS = ["g", "ml", "cup", "tbsp", "tsp", "slice", "piece", "bowl", "plate", "glass", "can",
   "גרם", "מ\"ל", "כוס", "כף", "כפית", "פרוסה", "יחידה", "קערה", "צלחת", "פחית"];
@@ -28,7 +18,7 @@ function stepDown(q: number): number {
   return q > 1 ? q - 1 : Math.max(0, +(q - 0.25).toFixed(2));
 }
 
-/** One item: a summary line; tap it to edit. */
+/** One item: a line with its calories, an optional question, and an editor on tap. */
 export function ItemRow({
   row,
   open,
@@ -48,54 +38,39 @@ export function ItemRow({
   onChoose: (index: number) => void;
 }) {
   const unnamed = row.name.trim() === "";
+  // One kind of question on screen: which food it was (with calories), or what the parser wants to know.
+  const question = row.confirm
+    ? {
+        text: row.confirm.question,
+        options: row.confirm.options.map((o, i) => ({ label: o.label, kcal: o.kcal, pick: () => onChoose(i) })),
+      }
+    : row.question
+      ? {
+          text: row.question.text,
+          options: row.question.options.map((o) => ({
+            label: o,
+            kcal: null,
+            // "1 tbsp" sets the amount; other answers ("olive oil") go to the estimate as an answer.
+            pick: () => onEdit(amountFromAnswer(o) ?? { answer: { question: row.question!.text, choice: o } }),
+          })),
+        }
+      : null;
+
   return (
-    <li className="flex flex-col gap-2 py-2" data-testid="item-row">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="flex items-center justify-between gap-3 text-start"
-      >
-        <span dir="auto" className="flex min-w-0 flex-wrap items-center gap-x-2">
-          <span className={unnamed ? "text-neutral-400" : ""}>
-            {unnamed ? "New item" : `${row.quantity ?? ""} ${row.unit ?? ""} ${row.name}`}
-          </span>
-          {row.variant && !row.name.toLowerCase().includes(row.variant.trim().toLowerCase()) && (
-            <span className="text-sm text-neutral-500">({row.variant})</span>
-          )}
-          {row.answer && (
-            <span className="rounded-full bg-blue-50 px-2 text-xs text-blue-800" data-testid="item-answer">
-              {row.answer.choice}
-            </span>
-          )}
-          {row.preparation && row.preparation !== "fresh" && (
-            <span className="rounded-full bg-amber-50 px-2 text-xs text-amber-700">
-              {PREP_LABELS[row.preparation]}
-            </span>
-          )}
-          {row.source === "user_edit" && (
-            <span className="text-xs text-neutral-400" title="Edited by you">
-              ✎
-            </span>
-          )}
+    <li className="flex flex-col gap-1.5 py-2.5" data-testid="item-row">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex items-center justify-between gap-3 text-start">
+        <span dir="auto" className={`min-w-0 ${unnamed ? "text-neutral-400" : ""}`}>
+          {unnamed ? "New item" : [row.quantity, row.unit, row.name].filter((p) => p !== null && p !== undefined && p !== "").join(" ")}
+          {row.answer && <span className="text-neutral-500" data-testid="item-answer"> · {row.answer.choice}</span>}
         </span>
         {unnamed ? null : row.notFound ? (
           <span className="shrink-0 rounded-full bg-red-50 px-2 text-xs text-red-700" data-testid="item-not-found">
             not found
           </span>
-        ) : row.kcal === null && row.confirm ? (
-          <span className="shrink-0 rounded-full bg-amber-50 px-2 text-xs text-amber-800">choose below</span>
         ) : row.kcal === null ? (
-          <span
-            aria-label="calculating"
-            className="h-4 w-14 shrink-0 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700"
-          />
+          <span aria-label="calculating" className="h-4 w-14 shrink-0 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700" />
         ) : (
-          <span
-            className={`shrink-0 ${row.confirm ? "text-amber-700" : "text-neutral-500"}`}
-            data-testid="item-kcal"
-            title={row.confirm ? "Average until you choose" : undefined}
-          >
+          <span className={`shrink-0 ${row.confirm ? "text-amber-700" : "text-neutral-500"}`} data-testid="item-kcal">
             {row.confirm ? "≈ " : ""}
             {row.kcal} kcal
           </span>
@@ -105,60 +80,39 @@ export function ItemRow({
       {row.proteinG != null && row.kcal !== null && (
         <p className="-mt-1 text-xs text-neutral-400" data-testid="item-macros">
           P {fmt(row.proteinG)} g · C {fmt(row.carbsG)} g · F {fmt(row.fatG)} g
-          {row.gramsEstimate ? ` · ${fmt(row.gramsEstimate)} g` : ""}
         </p>
       )}
       {row.notFound && !open && (
-        <p className="-mt-1 text-xs text-red-700">Not in the nutrition databases: tap to rename it or type the calories.</p>
+        <p className="text-xs text-red-700">Not in the nutrition databases: tap to rename it or type the calories.</p>
       )}
 
-      {row.confirm && (
-        <div className="flex flex-col gap-1.5 rounded-xl bg-amber-50 p-2 dark:bg-amber-950/30" data-testid="item-confirm">
-          <p dir="auto" className="text-sm text-amber-900 dark:text-amber-200">
-            {row.confirm.question}
-          </p>
-          {row.confirm.options.map((o, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => onChoose(i)}
-              className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white px-3 py-2 text-start text-sm dark:border-amber-900 dark:bg-neutral-900"
-            >
-              <bdi className="min-w-0 truncate">{o.label}</bdi>
-              <span className="shrink-0 font-medium">{o.kcal} kcal</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {row.question && (
+      {question && (
         <div className="flex flex-col gap-1.5" data-testid="item-question">
-          <p dir="auto" className="text-sm text-blue-700">
-            {row.question.text}
+          <p dir="auto" className="text-sm text-amber-800 dark:text-amber-300">
+            {question.text}
           </p>
-          {row.question.options.length > 0 && (
-            <div className="flex flex-wrap gap-1.5" dir="auto">
-              {row.question.options.map((o) => (
-                <button
-                  key={o}
-                  type="button"
-                  onClick={() => onEdit({ answer: { question: row.question!.text, choice: o } })}
-                  className="rounded-full border border-blue-200 px-3 py-1 text-sm text-blue-800 dark:border-blue-900 dark:text-blue-300"
-                >
-                  {o}
-                </button>
-              ))}
-              {!open && (
-                <button
-                  type="button"
-                  onClick={onToggle}
-                  className="rounded-full border border-neutral-200 px-3 py-1 text-sm text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
-                >
-                  other…
-                </button>
-              )}
-            </div>
-          )}
+          <div className="flex flex-wrap gap-1.5" dir="auto">
+            {question.options.map((o, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={o.pick}
+                className="rounded-full border border-amber-200 px-3 py-1 text-sm dark:border-amber-900"
+              >
+                <bdi>{o.label}</bdi>
+                {o.kcal !== null && <span className="text-neutral-500"> · {o.kcal} kcal</span>}
+              </button>
+            ))}
+            {!open && (
+              <button
+                type="button"
+                onClick={onToggle}
+                className="rounded-full border border-neutral-200 px-3 py-1 text-sm text-neutral-500 dark:border-neutral-700"
+              >
+                other…
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -181,7 +135,6 @@ function Editor({
   const q = row.quantity ?? 1;
   // Text fields are edited locally and sent on blur, so each keystroke isn't a recalculation.
   const [name, setName] = useState(row.name);
-  const [variant, setVariant] = useState(row.variant ?? "");
   const [kcal, setKcal] = useState(row.kcalOverride ? String(row.kcal ?? "") : "");
 
   return (
@@ -193,9 +146,9 @@ function Editor({
           className={input}
           value={name}
           autoFocus={row.name === ""}
-          placeholder="e.g. olive oil"
+          placeholder="e.g. olive oil, fried egg"
           onChange={(e) => setName(e.target.value)}
-          onBlur={() => name.trim() && name !== row.name && onEdit({ name: name.trim(), nameEn: null })}
+          onBlur={() => name.trim() && name !== row.name && onEdit({ name: name.trim(), nameEn: null, variant: null, preparation: null })}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
         />
       </label>
@@ -252,38 +205,6 @@ function Editor({
               <option key={u} value={u} />
             ))}
           </datalist>
-        </label>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1 text-xs text-neutral-500">
-          Type
-          <input
-            dir="auto"
-            aria-label="type"
-            className={input}
-            value={variant}
-            placeholder="e.g. olive oil"
-            onChange={(e) => setVariant(e.target.value)}
-            onBlur={() => onEdit({ variant: variant.trim() || null })}
-            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-neutral-500">
-          Preparation
-          <select
-            aria-label="preparation"
-            className={input}
-            value={row.preparation ?? ""}
-            onChange={(e) => onEdit({ preparation: (e.target.value || null) as Row["preparation"] })}
-          >
-            <option value="">—</option>
-            {PREPARATIONS.filter((p) => p !== "unknown").map((p) => (
-              <option key={p} value={p}>
-                {PREP_LABELS[p]}
-              </option>
-            ))}
-          </select>
         </label>
       </div>
 

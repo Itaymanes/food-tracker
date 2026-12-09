@@ -122,13 +122,6 @@ export async function deleteMeal(email: string, id: number) {
   return meal ?? null;
 }
 
-/** Totals per day for the last `days` days (including today), newest first; days without meals show 0. */
-export async function getHistory(email: string, days = 14) {
-  const user = await getOrCreateUser(email);
-  const today = localDate(new Date(), user.timeZone);
-  return (await getDays(email, addDays(today, -(days - 1)), days)).reverse();
-}
-
 /** Totals per day for `days` days starting at `from`, oldest first; days without meals show 0. */
 export async function getDays(email: string, from: string, days: number) {
   const user = await getOrCreateUser(email);

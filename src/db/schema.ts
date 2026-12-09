@@ -17,7 +17,9 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name"),
   timeZone: text("time_zone").notNull().default("Asia/Jerusalem"),
-  // Profile, for the daily calorie target (all optional until filled in).
+  /** Daily calorie target, set by the user. */
+  dailyTargetKcal: integer("daily_target_kcal"),
+  // No longer used (the target was calculated from these before); kept so nothing entered is lost.
   heightCm: real("height_cm"),
   birthYear: integer("birth_year"),
   /** male | female */

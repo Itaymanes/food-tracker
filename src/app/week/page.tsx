@@ -52,7 +52,7 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ s
 
       <section className="grid grid-cols-2 gap-3">
         <Stat label="Average per day" value={stats.loggedDays ? `${stats.avgKcal.toLocaleString()} kcal` : "—"}
-          sub={target ? `Target ${target.target.toLocaleString()} kcal` : undefined}
+          sub={target ? `Target ${target.toLocaleString()} kcal` : undefined}
           testId="week-avg"
         />
         <Stat label="Week total" value={`${stats.total.toLocaleString()} kcal`} sub={`${stats.loggedDays} of 7 days logged`} />

@@ -46,13 +46,13 @@ export async function writeWeeklySummary(
   const days = await getDays(email, start, 7);
   const stats = weekStats(days);
   if (stats.loggedDays === 0) return null;
-  const [mealTexts, { profile, target }] = await Promise.all([getMealTexts(email, start, addDays(start, 6)), getProfile(email)]);
+  const [mealTexts, { target }] = await Promise.all([getMealTexts(email, start, addDays(start, 6)), getProfile(email)]);
   const language = detectLanguage(mealTexts.map((m) => m.rawText).join(" ")) === "he" ? "Hebrew" : "English";
 
   const lines = [
     `Week ${start} to ${addDays(start, 6)}. Logged ${stats.loggedDays} of 7 days.`,
     `Average per logged day: ${stats.avgKcal} kcal, protein ${stats.avgMacros.protein} g, carbs ${stats.avgMacros.carbs} g, fat ${stats.avgMacros.fat} g.`,
-    ...(target ? [`Their daily target is ${target.target} kcal (goal: ${profile.goal} weight).`] : []),
+    ...(target ? [`Their daily target is ${target} kcal.`] : []),
     ...days.map((d) => `${weekday(d.date)} ${d.date}: ${d.meals ? `${d.kcal} kcal (P ${d.protein} g, C ${d.carbs} g, F ${d.fat} g)` : "not logged"}`),
     "Meals:",
     ...mealTexts.map((m) => `${weekday(m.date)}${m.mealType ? ` ${m.mealType}` : ""}: ${m.rawText} (${m.totalKcal} kcal)`),

@@ -40,6 +40,17 @@ export async function estimateItems(items: EstimateItem[], context: string[] = [
   // Items answered in code still tell the model what else is in the meal.
   const known = items.filter((_, i) => estimates[i]).map(describeItem);
   const res = await llmMatch(pending.map((p) => p.item), [...context, ...known]);
+  // The matcher sometimes misses a food it has candidates for: ask once more for those.
+  const missed = res.matches.map((m, i) => (!m.usda && !m.moh && !m.inIngredients ? i : -1)).filter((i) => i >= 0);
+  if (missed.length) {
+    const again = await llmMatch(missed.map((i) => pending[i].item), [...context, ...known]).catch(() => null);
+    if (again) {
+      missed.forEach((i, j) => (res.matches[i] = again.matches[j]));
+      res.latencyMs += again.latencyMs;
+      res.inputTokens += again.inputTokens;
+      res.outputTokens += again.outputTokens;
+    }
+  }
   const lang = detectLanguage(items.map((i) => i.name).join(" "));
   let matched = 0;
   let asked = 0;

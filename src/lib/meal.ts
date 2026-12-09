@@ -63,9 +63,19 @@ export const mealItemSchema = z.object({
 });
 export type MealItem = z.infer<typeof mealItemSchema>;
 
-export const parseRequestSchema = z.object({
-  text: z.string().trim().min(1).max(2000),
-});
+/** Photos are sent as data URLs (JPEG/PNG/WebP), resized on the phone first. */
+export const imageSchema = z
+  .string()
+  .max(4_000_000)
+  .regex(/^data:image\/(jpeg|png|webp);base64,/);
+
+/** Text, a photo, or both. */
+export const parseRequestSchema = z
+  .object({
+    text: z.string().trim().max(2000).default(""),
+    image: imageSchema.optional(),
+  })
+  .refine((r) => r.text.length > 0 || r.image, { message: "text or image required" });
 
 /** A saved item must have its calories. */
 export const savedItemSchema = mealItemSchema.extend({
