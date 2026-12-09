@@ -57,7 +57,7 @@ amount afterwards doesn't ask again. A food in neither database is marked "not f
 or type its calories.
 
 ## Scripts
-`npm test` (Vitest) · `npm run typecheck` · `npm run lint` · `npm run db:generate` (after schema changes)
+`npm test` (Vitest) · `npm run test:e2e` (Playwright smoke test; needs DATABASE_URL, login is mocked) · `npm run typecheck` · `npm run lint` · `npm run db:generate` (after schema changes)
 
 `npm run eval:parse` runs the parser on 12 Hebrew/English sample meals
 (`scripts/fixtures/parse-cases.json`) against the real OpenAI API and checks the results.

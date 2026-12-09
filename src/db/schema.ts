@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   index,
   integer,
@@ -61,3 +62,19 @@ export const mealItems = pgTable("meal_items", {
   source: text("source").notNull().default("llm"),
 }, (t) => [index("meal_items_meal_idx").on(t.mealId)]);
 
+
+/** One row per OpenAI call: for the usage page and the per-user rate limit. */
+export const llmCalls = pgTable("llm_calls", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** parse | estimate */
+  step: text("step").notNull(),
+  model: text("model"),
+  inputTokens: integer("input_tokens").notNull().default(0),
+  outputTokens: integer("output_tokens").notNull().default(0),
+  latencyMs: integer("latency_ms").notNull().default(0),
+  ok: boolean("ok").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("llm_calls_user_time_idx").on(t.userId, t.createdAt)]);

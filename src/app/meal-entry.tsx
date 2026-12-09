@@ -132,6 +132,15 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
     schedule();
   }
 
+  /** When analyzing fails: go straight to the list with one empty item to fill in by hand. */
+  function enterManually() {
+    setError(null);
+    resetList([emptyRow()]);
+    setNotes(null);
+    setStage("review");
+    setOpenKey(rowsRef.current[0].key);
+  }
+
   function addItem() {
     const row = emptyRow();
     commit([...rowsRef.current, row]);
@@ -299,9 +308,19 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
-        </p>
+        <div role="alert" className="flex flex-col gap-2 text-sm text-red-600">
+          <p>{error}</p>
+          {stage === "idle" && (
+            <div className="flex gap-2">
+              <button onClick={analyze} disabled={!text.trim()} className="rounded-lg border border-red-200 px-3 py-1">
+                Retry
+              </button>
+              <button onClick={enterManually} className="rounded-lg border border-neutral-200 px-3 py-1 text-neutral-600">
+                Enter kcal manually
+              </button>
+            </div>
+          )}
+        </div>
       )}
     </section>
   );

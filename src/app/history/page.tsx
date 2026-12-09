@@ -15,9 +15,14 @@ export default async function History() {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Last 14 days</h1>
-        <Link href="/" className="text-sm text-green-700">
-          Today
-        </Link>
+        <div className="flex items-center gap-3 text-sm">
+          <Link href="/usage" className="text-neutral-500">
+            Usage
+          </Link>
+          <Link href="/" className="text-green-700">
+            Today
+          </Link>
+        </div>
       </header>
       <ul className="flex flex-col divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm dark:divide-neutral-800 dark:bg-neutral-900">
         {days.map((d, i) => (
