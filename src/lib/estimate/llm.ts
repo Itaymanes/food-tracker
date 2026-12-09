@@ -26,6 +26,7 @@ An item marked [dish: its ingredients are listed as separate items] stands only 
 
 - sure: false when the words could mean foods that differ by 50 kcal or more for this amount and the item doesn't say which (a "plate of hummus": plain hummus or hummus salad with tahini and oil; "cheese": white 5% or yellow 28%; "schnitzel": fried or baked). true when it is clear.
 - alternatives: when sure is false, up to 3 other candidate ids that could be what the person meant; otherwise an empty list.
+- When the user answered a question about an item, follow the answer (the kind of food, how it was made, or the amount).
 - An item marked [chosen by the user] has its food fixed: link the given entries, only work out the grams, and set sure to true.`;
 
 const PREP_WORDS: Record<string, string> = {
@@ -42,7 +43,7 @@ const HEBREW = /[֐-׿]/;
  * (they are dropped when the user renames the item), and the item's own words.
  */
 export function lookupPhrases(item: EstimateItem): Lookup[] {
-  const parts = [item.nameEn, item.name, item.variant].filter((p): p is string => Boolean(p && p.trim()));
+  const parts = [item.nameEn, item.name, item.variant, item.answer?.choice].filter((p): p is string => Boolean(p && p.trim()));
   const en = [...new Set(parts.filter((p) => !HEBREW.test(p)))].join(" ");
   const he = [...new Set(parts.filter((p) => HEBREW.test(p)))].join(" ");
   const prep = item.preparation ? PREP_WORDS[item.preparation] : undefined;
@@ -60,6 +61,7 @@ export function describeItem(item: EstimateItem): string {
     item.variant ? `[kind: ${item.variant}]` : "",
     item.preparation ? `[preparation: ${item.preparation}]` : "",
     item.partOf ? `[part of: ${item.partOf}]` : "",
+    item.answer ? `[asked "${item.answer.question}", the user answered "${item.answer.choice}"]` : "",
   ];
   return parts.filter((p) => p !== "").join(" ");
 }

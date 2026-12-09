@@ -10,5 +10,6 @@
   {"text": "latte and a croissant", "expect": {"count": 2, "names_en": ["latte","croissant"]}},
   {"text": "פיתה עם חומוס, 2 כפות טחינה וסלט ישראלי", "expect": {"count": 4, "names_en": ["pita","hummus","tahini","salad"], "hebrew": true}},
   {"text": "3 cherry tomatoes, 30g feta cheese, 1 tsp olive oil", "expect": {"count": 3, "names_en": ["tomato","feta","oil"], "noQuestions": true}},
-  {"text": "קולה זירו פחית", "expect": {"count": 1, "names_en": ["cola"], "hebrew": true}}
+  {"text": "קולה זירו פחית", "expect": {"count": 1, "names_en": ["cola"], "hebrew": true}},
+  {"text": "fried eggs and toast", "expect": {"count": [2, 3], "names_en": ["egg", "toast|bread"], "questionOn": ["egg"], "english": true}}
 ]

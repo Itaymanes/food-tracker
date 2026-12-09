@@ -38,6 +38,8 @@ export const mealItemSchema = z.object({
   /** null while the calorie estimate (step B) is still running. */
   kcal: z.number().int().nonnegative().max(20000).nullable(),
   basis: z.string().max(500).nullable().optional(),
+  /** The user's answer to the parser's question, e.g. { question: "How much hummus?", choice: "Half a plate" }. */
+  answer: z.object({ question: z.string().max(300), choice: z.string().max(200) }).nullable().optional(),
   /** Search terms for the nutrition databases, written by the parser (USDA style / MoH style). */
   lookupEn: z.string().max(200).nullable().optional(),
   lookupHe: z.string().max(200).nullable().optional(),
@@ -89,6 +91,7 @@ export const estimateItemSchema = mealItemSchema.pick({
   lookupEn: true,
   lookupHe: true,
   foodIds: true,
+  answer: true,
 });
 export type EstimateItem = z.infer<typeof estimateItemSchema>;
 

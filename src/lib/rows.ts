@@ -16,7 +16,7 @@ export type Row = MealItem & {
 };
 
 /** Fields that change the calories when edited. */
-const ESTIMATE_FIELDS = ["name", "variant", "quantity", "unit", "preparation", "partOf"] as const;
+const ESTIMATE_FIELDS = ["name", "variant", "quantity", "unit", "preparation", "partOf", "answer"] as const;
 export type RowPatch = Partial<Pick<MealItem, (typeof ESTIMATE_FIELDS)[number] | "nameEn">>;
 
 let counter = 0;
@@ -55,7 +55,7 @@ export function editRow(row: Row, patch: RowPatch): Row {
     question: null,
     confirm: null,
     // The search terms and the chosen food describe the old food; amount changes keep them.
-    ...(["name", "variant", "preparation"].some((f) => f in patch && patch[f as keyof RowPatch] !== row[f as keyof Row])
+    ...(["name", "variant", "preparation", "answer"].some((f) => f in patch && patch[f as keyof RowPatch] !== row[f as keyof Row])
       ? { lookupEn: null, lookupHe: null, foodIds: null }
       : {}),
   };
@@ -120,8 +120,8 @@ export function needsEstimate(row: Row): boolean {
 }
 
 export function toEstimateItem(row: Row): EstimateItem {
-  const { name, nameEn, variant, quantity, unit, preparation, partOf, lookupEn, lookupHe, foodIds } = row;
-  return { name: name.trim(), nameEn, variant, quantity, unit, preparation, partOf, lookupEn, lookupHe, foodIds };
+  const { name, nameEn, variant, quantity, unit, preparation, partOf, lookupEn, lookupHe, foodIds, answer } = row;
+  return { name: name.trim(), nameEn, variant, quantity, unit, preparation, partOf, lookupEn, lookupHe, foodIds, answer };
 }
 
 /** Short text for the other items of the meal, sent as context with a recalculation. */

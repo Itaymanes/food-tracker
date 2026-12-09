@@ -63,6 +63,11 @@ export function ItemRow({
           {row.variant && !row.name.toLowerCase().includes(row.variant.trim().toLowerCase()) && (
             <span className="text-sm text-neutral-500">({row.variant})</span>
           )}
+          {row.answer && (
+            <span className="rounded-full bg-blue-50 px-2 text-xs text-blue-800" data-testid="item-answer">
+              {row.answer.choice}
+            </span>
+          )}
           {row.preparation && row.preparation !== "fresh" && (
             <span className="rounded-full bg-amber-50 px-2 text-xs text-amber-700">
               {PREP_LABELS[row.preparation]}
@@ -137,12 +142,21 @@ export function ItemRow({
                 <button
                   key={o}
                   type="button"
-                  onClick={() => onEdit({ variant: o })}
+                  onClick={() => onEdit({ answer: { question: row.question!.text, choice: o } })}
                   className="rounded-full border border-blue-200 px-3 py-1 text-sm text-blue-800 dark:border-blue-900 dark:text-blue-300"
                 >
                   {o}
                 </button>
               ))}
+              {!open && (
+                <button
+                  type="button"
+                  onClick={onToggle}
+                  className="rounded-full border border-neutral-200 px-3 py-1 text-sm text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
+                >
+                  other…
+                </button>
+              )}
             </div>
           )}
         </div>

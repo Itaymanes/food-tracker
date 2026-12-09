@@ -21,6 +21,13 @@ describe("rows", () => {
     expect(editRow(r, { variant: "oat milk" }).lookupEn).toBeNull();
   });
 
+  it("answering the parser's question recalculates the row with the answer", () => {
+    const [r] = toRows([{ name: "hummus", quantity: 1, unit: "plate", lookupEn: "Hummus", kcal: null, question: { text: "How much?", options: ["Half a plate", "A full plate"] } }]);
+    const answered = editRow(r, { answer: { question: "How much?", choice: "Half a plate" } });
+    expect(answered).toMatchObject({ question: null, kcal: null, lookupEn: null, answer: { choice: "Half a plate" } });
+    expect(needsEstimate(answered)).toBe(true);
+  });
+
   it("an edit to the same value changes nothing", () => {
     expect(editRow(estimated, { quantity: 1 })).toBe(estimated);
   });
