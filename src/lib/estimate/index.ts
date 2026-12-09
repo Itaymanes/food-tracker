@@ -1,7 +1,7 @@
 import "server-only";
 import type { Estimate, EstimateItem } from "@/lib/meal";
 import { placeholderKcal } from "@/lib/parse/stub";
-import { llmEstimate } from "./llm";
+import { describeItem, llmEstimate } from "./llm";
 import { isZeroKcal, zeroEstimate } from "./zero";
 
 export type EstimateOutcome = {
@@ -14,7 +14,7 @@ export type EstimateOutcome = {
  * Calories for each item, in the same order. Zero-calorie drinks are answered in
  * code; the rest go to the LLM in one call (or get placeholders without a key).
  */
-export async function estimateItems(items: EstimateItem[]): Promise<EstimateOutcome> {
+export async function estimateItems(items: EstimateItem[], context: string[] = []): Promise<EstimateOutcome> {
   const estimates: (Estimate | null)[] = items.map((i) => (isZeroKcal(i) ? zeroEstimate(i) : null));
   const pending = items.map((item, index) => ({ item, index })).filter((_, i) => !estimates[i]);
 
@@ -26,7 +26,9 @@ export async function estimateItems(items: EstimateItem[]): Promise<EstimateOutc
     return { estimates: estimates as Estimate[], source: "stub" };
   }
 
-  const res = await llmEstimate(pending.map((p) => p.item));
+  // Items answered in code still tell the model what else is in the meal.
+  const known = items.filter((_, i) => estimates[i]).map((i) => describeItem(i));
+  const res = await llmEstimate(pending.map((p) => p.item), [...context, ...known]);
   pending.forEach(({ index }, i) => (estimates[index] = res.estimates[i]));
   return {
     estimates: estimates as Estimate[],

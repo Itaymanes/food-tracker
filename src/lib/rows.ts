@@ -1,0 +1,119 @@
+import type { Estimate, EstimateItem, MealItem } from "@/lib/meal";
+
+/**
+ * An item on the review screen. `version` goes up on every change, so a late
+ * estimate for an older version of the row is ignored.
+ */
+export type Row = MealItem & {
+  key: string;
+  version: number;
+  /** The user typed the calories; don't estimate this row. */
+  kcalOverride?: boolean;
+};
+
+/** Fields that change the calories when edited. */
+const ESTIMATE_FIELDS = ["name", "variant", "quantity", "unit", "preparation", "partOf"] as const;
+export type RowPatch = Partial<Pick<MealItem, (typeof ESTIMATE_FIELDS)[number] | "nameEn">>;
+
+let counter = 0;
+export function newKey(): string {
+  return `r${Date.now().toString(36)}${(counter++).toString(36)}`;
+}
+
+export function toRows(items: MealItem[]): Row[] {
+  return items.map((item) => ({ ...item, key: newKey(), version: 0, kcal: null, basis: null, gramsEstimate: null }));
+}
+
+export function emptyRow(): Row {
+  return { key: newKey(), version: 0, name: "", quantity: 1, unit: null, preparation: null, kcal: null, source: "user_edit" };
+}
+
+/** Applies an edit. If it can change the calories, the row needs a new estimate. */
+export function editRow(row: Row, patch: RowPatch): Row {
+  patch = renameForVariant(row, patch);
+  const changed = ESTIMATE_FIELDS.some((f) => f in patch && (patch[f] ?? null) !== (row[f] ?? null));
+  if (!changed) return row;
+  return {
+    ...row,
+    ...patch,
+    version: row.version + 1,
+    source: "user_edit",
+    kcal: null,
+    basis: null,
+    gramsEstimate: null,
+    kcalOverride: false,
+    // An answered assumption is no longer a question.
+    question: null,
+  };
+}
+
+/**
+ * "sunflower oil" with type "sunflower oil" changed to "olive oil" becomes
+ * "olive oil", so the name doesn't contradict the type.
+ */
+function renameForVariant(row: Row, patch: RowPatch): RowPatch {
+  const before = row.variant?.trim();
+  const after = patch.variant?.trim();
+  if (!("variant" in patch) || patch.name !== undefined || !before || !after || before === after) return patch;
+  const name = row.name;
+  const at = name.toLowerCase().indexOf(before.toLowerCase());
+  if (at >= 0) return { ...patch, name: name.slice(0, at) + after + name.slice(at + before.length), nameEn: null };
+  // "oil" with type "sunflower" (no overlap): keep the name.
+  return patch;
+}
+
+/** The user sets the calories directly. `null` goes back to the estimate. */
+export function overrideKcal(row: Row, kcal: number | null): Row {
+  if (kcal === null) return { ...row, version: row.version + 1, kcal: null, basis: null, kcalOverride: false };
+  return {
+    ...row,
+    version: row.version + 1,
+    kcal: Math.max(0, Math.round(kcal)),
+    basis: null,
+    source: "user_edit",
+    kcalOverride: true,
+  };
+}
+
+/** Rows that have a name but no calories yet. */
+export function needsEstimate(row: Row): boolean {
+  return row.kcal === null && !row.kcalOverride && row.name.trim() !== "";
+}
+
+export function toEstimateItem(row: Row): EstimateItem {
+  const { name, nameEn, variant, quantity, unit, preparation, partOf } = row;
+  return { name: name.trim(), nameEn, variant, quantity, unit, preparation, partOf };
+}
+
+/** Short text for the other items of the meal, sent as context with a recalculation. */
+export function contextLine(row: Row): string {
+  return [row.quantity ?? "", row.unit ?? "", row.name, row.variant ? `(${row.variant})` : "", row.partOf ? `[part of: ${row.partOf}]` : ""]
+    .filter((p) => p !== "")
+    .join(" ");
+}
+
+/** Puts estimates in, but only into rows that haven't changed since they were sent. */
+export function applyEstimates(rows: Row[], sent: { key: string; version: number }[], estimates: Estimate[]): Row[] {
+  const byKey = new Map(sent.map((s, i) => [s.key, { version: s.version, estimate: estimates[i] }]));
+  return rows.map((row) => {
+    const hit = byKey.get(row.key);
+    if (!hit || hit.version !== row.version || row.kcalOverride) return row;
+    return { ...row, ...hit.estimate };
+  });
+}
+
+/** Ready to save: at least one named row, and every named row has calories. */
+export function readyToSave(rows: Row[]): boolean {
+  const named = rows.filter((r) => r.name.trim() !== "");
+  return named.length > 0 && named.every((r) => r.kcal !== null);
+}
+
+/** What the save API gets: named rows only, without the screen-only fields. */
+export function toSavedItems(rows: Row[]): MealItem[] {
+  return rows
+    .filter((r) => r.name.trim() !== "")
+    .map(({ key: _k, version: _v, kcalOverride: _o, confidence: _c, question: _q, ...item }) => ({
+      ...item,
+      name: item.name.trim(),
+    }));
+}

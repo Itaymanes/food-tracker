@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid input" }, { status: 400 });
   }
   try {
-    const { estimates, source, log } = await estimateItems(parsed.data.items);
+    const { estimates, source, log } = await estimateItems(parsed.data.items, parsed.data.context);
     if (log)
       console.log(
         `[estimate] model=${log.model} items=${log.sent}/${parsed.data.items.length} ms=${log.latencyMs} in=${log.inputTokens} out=${log.outputTokens}`,

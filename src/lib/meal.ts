@@ -23,6 +23,8 @@ export const mealItemSchema = z.object({
   /** null while the calorie estimate (step B) is still running. */
   kcal: z.number().int().nonnegative().max(20000).nullable(),
   basis: z.string().max(500).nullable().optional(),
+  /** llm: as estimated; user_edit: the user changed the item or set its calories. */
+  source: z.enum(["llm", "user_edit"]).optional(),
   /** Dish the item belongs to, e.g. "salad". */
   partOf: z.string().max(200).nullable().optional(),
   /** Only in parse results (not saved yet): how sure the parser is, and what it wants to ask. */
@@ -64,6 +66,8 @@ export type EstimateItem = z.infer<typeof estimateItemSchema>;
 
 export const estimateRequestSchema = z.object({
   items: z.array(estimateItemSchema).min(1).max(50),
+  /** The meal's other items, e.g. "2 eggs (part of omelette)". Context only, not estimated. */
+  context: z.array(z.string().max(300)).max(50).optional(),
 });
 
 export type Estimate = { gramsEstimate: number | null; kcal: number; basis: string };

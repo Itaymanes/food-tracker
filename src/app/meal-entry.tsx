@@ -1,54 +1,105 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MEAL_TYPES, totalKcal, type Estimate, type MealItem } from "@/lib/meal";
+import {
+  applyEstimates,
+  contextLine,
+  editRow,
+  emptyRow,
+  needsEstimate,
+  overrideKcal,
+  readyToSave,
+  toEstimateItem,
+  toRows,
+  toSavedItems,
+  type Row,
+  type RowPatch,
+} from "@/lib/rows";
+import { ItemRow } from "./item-row";
 
 type Stage = "idle" | "parsing" | "review" | "saving";
+
+/** Wait this long after the last edit before recalculating. */
+const DEBOUNCE_MS = 600;
 
 export function MealEntry() {
   const router = useRouter();
   const [text, setText] = useState("");
-  const [items, setItems] = useState<MealItem[]>([]);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const [mealType, setMealType] = useState<string>("");
   const [stage, setStage] = useState<Stage>("idle");
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<string | null>(null);
-  const [estimating, setEstimating] = useState(false);
+  const [inFlight, setInFlight] = useState(0);
   const [estimateError, setEstimateError] = useState<string | null>(null);
-  // Ignores estimate answers for a list that has since been replaced.
-  const runId = useRef(0);
 
-  async function estimate(forItems: MealItem[]) {
-    const id = ++runId.current;
-    setEstimating(true);
+  // The latest rows, for the debounced estimate (state may not have re-rendered yet).
+  const rowsRef = useRef<Row[]>([]);
+  const commit = useCallback((next: Row[]) => {
+    rowsRef.current = next;
+    setRows(next);
+  }, []);
+  // "key@version" of rows whose estimate is on its way.
+  const sentRef = useRef(new Set<string>());
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Bumped when the list is replaced, so answers for an old list are dropped.
+  const listId = useRef(0);
+
+  /** Estimates every row that has no calories yet and isn't already being estimated. */
+  const flush = useCallback(async () => {
+    const all = rowsRef.current;
+    const todo = all.filter((r) => needsEstimate(r) && !sentRef.current.has(`${r.key}@${r.version}`));
+    if (todo.length === 0) return;
+    const sent = todo.map((r) => ({ key: r.key, version: r.version }));
+    sent.forEach((s) => sentRef.current.add(`${s.key}@${s.version}`));
+    const todoKeys = new Set(todo.map((r) => r.key));
+    const context = all.filter((r) => !todoKeys.has(r.key) && r.name.trim()).map(contextLine);
+    const list = listId.current;
+
+    setInFlight((n) => n + 1);
     setEstimateError(null);
     try {
       const res = await fetch("/api/meals/estimate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: forItems.map(({ name, nameEn, variant, quantity, unit, preparation, partOf }) => ({
-            name, nameEn, variant, quantity, unit, preparation, partOf,
-          })),
-        }),
+        body: JSON.stringify({ items: todo.map(toEstimateItem), context }),
       });
       const data = (await res.json().catch(() => ({}))) as { estimates?: Estimate[]; error?: string };
       if (!res.ok || !data.estimates) throw new Error(data.error);
-      if (id !== runId.current) return;
-      setItems(forItems.map((item, i) => ({ ...item, ...data.estimates![i] })));
+      if (list === listId.current) commit(applyEstimates(rowsRef.current, sent, data.estimates!));
     } catch (e) {
-      if (id !== runId.current) return;
-      setEstimateError((e instanceof Error && e.message) || "Couldn't work out the calories. Try again.");
+      if (list === listId.current)
+        setEstimateError((e instanceof Error && e.message) || "Couldn't work out the calories. Try again.");
     } finally {
-      if (id === runId.current) setEstimating(false);
+      sent.forEach((s) => sentRef.current.delete(`${s.key}@${s.version}`));
+      setInFlight((n) => n - 1);
     }
+  }, [commit]);
+
+  const schedule = useCallback(
+    (delay = DEBOUNCE_MS) => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => void flush(), delay);
+    },
+    [flush],
+  );
+
+  useEffect(() => () => void (timerRef.current && clearTimeout(timerRef.current)), []);
+
+  function resetList(next: Row[]) {
+    listId.current++;
+    sentRef.current.clear();
+    commit(next);
+    setOpenKey(null);
+    setEstimateError(null);
   }
 
   async function analyze() {
-    runId.current++;
     setError(null);
-    setEstimateError(null);
+    resetList([]);
     setStage("parsing");
     try {
       const res = await fetch("/api/meals/parse", {
@@ -59,15 +110,25 @@ export function MealEntry() {
       const data = (await res.json().catch(() => ({}))) as { items?: MealItem[]; notes?: string | null; error?: string };
       if (!res.ok || !data.items) throw new Error(data.error);
       // Show what was understood now; calories fill in when the estimate returns.
-      const parsed = data.items.map((i) => ({ ...i, kcal: null }));
-      setItems(parsed);
+      resetList(toRows(data.items));
       setNotes(data.notes ?? null);
       setStage("review");
-      void estimate(parsed);
+      schedule(0);
     } catch (e) {
       setError((e instanceof Error && e.message) || "Couldn't analyze the meal. Try again.");
       setStage("idle");
     }
+  }
+
+  function update(key: string, change: (row: Row) => Row) {
+    commit(rowsRef.current.map((r) => (r.key === key ? change(r) : r)));
+    schedule();
+  }
+
+  function addItem() {
+    const row = emptyRow();
+    commit([...rowsRef.current, row]);
+    setOpenKey(row.key);
   }
 
   async function save() {
@@ -77,11 +138,11 @@ export function MealEntry() {
       const res = await fetch("/api/meals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rawText: text, items, mealType: mealType || null }),
+        body: JSON.stringify({ rawText: text, items: toSavedItems(rows), mealType: mealType || null }),
       });
       if (!res.ok) throw new Error();
       setText("");
-      setItems([]);
+      resetList([]);
       setNotes(null);
       setMealType("");
       setStage("idle");
@@ -93,7 +154,7 @@ export function MealEntry() {
   }
 
   const busy = stage === "parsing" || stage === "saving";
-  const ready = items.length > 0 && items.every((i) => i.kcal !== null);
+  const ready = readyToSave(rows);
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-neutral-900">
@@ -108,14 +169,14 @@ export function MealEntry() {
         onChange={(e) => {
           setText(e.target.value);
           if (stage === "review") {
-            runId.current++;
+            resetList([]);
             setStage("idle");
           }
         }}
         placeholder="1 cup of water, salad of 5 tomatoes, 3 cucumbers, 1 onion, 1 tbsp oil"
         className="w-full rounded-xl border border-neutral-200 p-3 text-base dark:border-neutral-700 dark:bg-neutral-950"
       />
-      {stage !== "review" && (
+      {stage !== "review" && stage !== "saving" && (
         <button
           onClick={analyze}
           disabled={busy || !text.trim()}
@@ -127,7 +188,22 @@ export function MealEntry() {
 
       {(stage === "review" || stage === "saving") && (
         <>
-          <ParsedItems items={items} />
+          <p className="text-xs text-neutral-400">Tap an item to change it.</p>
+          <ItemList
+            rows={rows}
+            openKey={openKey}
+            onToggle={(key) => setOpenKey((k) => (k === key ? null : key))}
+            onEdit={(key, patch) => update(key, (r) => editRow(r, patch))}
+            onKcal={(key, kcal) => update(key, (r) => overrideKcal(r, kcal))}
+            onDelete={(key) => commit(rowsRef.current.filter((r) => r.key !== key))}
+          />
+          <button
+            type="button"
+            onClick={addItem}
+            className="self-start rounded-lg px-1 text-sm font-medium text-green-700"
+          >
+            + Add item
+          </button>
           {notes && (
             <p dir="auto" className="text-sm text-neutral-500">
               {notes}
@@ -136,14 +212,16 @@ export function MealEntry() {
           {estimateError && (
             <div role="alert" className="flex items-center justify-between gap-3 text-sm text-red-600">
               <span>{estimateError}</span>
-              <button onClick={() => estimate(items)} className="rounded-lg border border-red-200 px-3 py-1">
+              <button onClick={() => void flush()} className="rounded-lg border border-red-200 px-3 py-1">
                 Retry
               </button>
             </div>
           )}
           <div className="flex items-center justify-between font-medium">
             <span>Total</span>
-            <span data-testid="meal-total">{ready ? `${totalKcal(items)} kcal` : estimating ? "calculating…" : "—"}</span>
+            <span data-testid="meal-total">
+              {ready ? `${totalKcal(rows)} kcal` : inFlight > 0 || rows.some(needsEstimate) ? "calculating…" : "—"}
+            </span>
           </div>
           <select
             aria-label="Meal type (optional)"
@@ -177,23 +255,28 @@ export function MealEntry() {
   );
 }
 
-const PREP_LABELS: Record<string, string> = {
-  fried: "fried",
-  deep_fried: "deep-fried",
-  cooked: "cooked",
-  baked: "baked",
-  grilled: "grilled",
-  unknown: "?",
-};
-
-/** Items grouped by dish (partOf), in the order they first appear. */
-function ParsedItems({ items }: { items: MealItem[] }) {
-  const groups: { dish: string | null; items: MealItem[] }[] = [];
-  for (const item of items) {
-    const dish = item.partOf ?? null;
+/** Rows grouped by dish (partOf), in the order they first appear. */
+function ItemList({
+  rows,
+  openKey,
+  onToggle,
+  onEdit,
+  onKcal,
+  onDelete,
+}: {
+  rows: Row[];
+  openKey: string | null;
+  onToggle: (key: string) => void;
+  onEdit: (key: string, patch: RowPatch) => void;
+  onKcal: (key: string, kcal: number | null) => void;
+  onDelete: (key: string) => void;
+}) {
+  const groups: { dish: string | null; rows: Row[] }[] = [];
+  for (const row of rows) {
+    const dish = row.partOf ?? null;
     const group = groups.find((g) => g.dish === dish && dish !== null);
-    if (group) group.items.push(item);
-    else groups.push({ dish, items: [item] });
+    if (group) group.rows.push(row);
+    else groups.push({ dish, rows: [row] });
   }
   return (
     <div className="flex flex-col gap-3" data-testid="parsed-items">
@@ -205,60 +288,20 @@ function ParsedItems({ items }: { items: MealItem[] }) {
             </p>
           )}
           <ul className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800">
-            {g.items.map((item, i) => (
-              <ItemRow key={i} item={item} />
+            {g.rows.map((row) => (
+              <ItemRow
+                key={row.key}
+                row={row}
+                open={openKey === row.key}
+                onToggle={() => onToggle(row.key)}
+                onEdit={(patch) => onEdit(row.key, patch)}
+                onKcal={(kcal) => onKcal(row.key, kcal)}
+                onDelete={() => onDelete(row.key)}
+              />
             ))}
           </ul>
         </div>
       ))}
     </div>
-  );
-}
-
-function ItemRow({ item }: { item: MealItem }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <li className="flex flex-col gap-1 py-2">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        disabled={!item.basis}
-        aria-expanded={open}
-        className="flex items-center justify-between gap-3 text-start"
-      >
-        <span dir="auto" className="flex flex-wrap items-center gap-x-2">
-          <span>
-            {item.quantity ?? ""} {item.unit ?? ""} {item.name}
-          </span>
-          {item.variant && <span className="text-sm text-neutral-500">({item.variant})</span>}
-          {item.preparation && PREP_LABELS[item.preparation] && (
-            <span className="rounded-full bg-amber-50 px-2 text-xs text-amber-700">
-              {PREP_LABELS[item.preparation]}
-            </span>
-          )}
-        </span>
-        {item.kcal === null ? (
-          <span
-            aria-label="calculating"
-            className="h-4 w-14 shrink-0 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700"
-          />
-        ) : (
-          <span className="shrink-0 text-neutral-500">{item.kcal} kcal</span>
-        )}
-      </button>
-      {open && item.basis && (
-        <p dir="auto" className="text-xs text-neutral-500" data-testid="item-basis">
-          {item.basis}
-        </p>
-      )}
-      {item.question && (
-        <p dir="auto" className="text-sm text-blue-700">
-          {item.question.text}
-          {item.question.options.length > 0 && (
-            <span className="text-neutral-500"> · {item.question.options.join(" / ")}</span>
-          )}
-        </p>
-      )}
-    </li>
   );
 }

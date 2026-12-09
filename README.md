@@ -3,9 +3,9 @@
 Log what you eat in free text (Hebrew or English); see your calories per day.
 An installable web app (PWA) for Android. See [`docs/SPEC.md`](docs/SPEC.md) and [`docs/issues/`](docs/issues/).
 
-**Status:** issues 01–03 done. Meals are split into ingredients by OpenAI (`gpt-5.4-mini`,
+**Status:** issues 01–04 done. Meals are split into ingredients by OpenAI (`gpt-5.4-mini`,
 Hebrew or English). The list shows at once; calories per item fill in a second or two later
-(tap an item to see how it was worked out). Without `OPENAI_API_KEY` the app falls back to a
+(tap an item to edit it, or to see how its calories were worked out). Without `OPENAI_API_KEY` the app falls back to a
 simple comma splitter and placeholder calories (100 kcal per item, water = 0).
 
 ## Stack

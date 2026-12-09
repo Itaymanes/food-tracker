@@ -43,6 +43,7 @@ export async function saveMeal(email: string, input: SaveMealInput, now = new Da
         gramsEstimate: item.gramsEstimate ?? null,
         kcal: item.kcal,
         basis: item.basis ?? null,
+        source: item.source ?? "llm",
       })),
     );
     return meal;

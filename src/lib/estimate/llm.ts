@@ -48,7 +48,7 @@ For each input item return:
 - Never count the same food twice. When an item is a dish and other items are listed as part of it (e.g. "omelette" plus "2 eggs, part of omelette"), the dish item stands only for what is not listed separately: usually the cooking fat (about 1 tsp oil ≈ 4.5 g), or 0 g if nothing is missing.
 - note: a very short phrase in the requested language: the amount and its weight ("1 tbsp olive oil ≈ 13.5 g", "5 medium tomatoes ≈ 600 g"). No calorie numbers.
 
-Return exactly one result per input item, with the same id.`;
+Return exactly one result per item to estimate, with the same id. Other items of the meal may be listed for context (e.g. the frying oil, or the dish an ingredient belongs to); use them to avoid double counting but do not return them.`;
 
 export type EstimateResult = {
   estimates: Estimate[];
@@ -62,9 +62,9 @@ export function estimateModel(): string {
   return process.env.LLM_MODEL_ESTIMATE || "gpt-5.4-mini";
 }
 
-function describe(item: EstimateItem, id: number): string {
+/** One line per item, e.g. "1 tbsp olive oil [preparation: fresh] [part of: salad]". */
+export function describeItem(item: EstimateItem): string {
   const parts = [
-    `id ${id}:`,
     item.quantity ?? "",
     item.unit ?? "",
     item.name,
@@ -87,14 +87,16 @@ export function basisText(note: string, grams: number, kcalPer100g: number, lang
   return `${amount} · ${he ? `${density} קק״ל ל־100 גרם` : `${density} kcal/100 g`}`;
 }
 
-export async function llmEstimate(items: EstimateItem[]): Promise<EstimateResult> {
+export async function llmEstimate(items: EstimateItem[], context: string[] = []): Promise<EstimateResult> {
   const sample = items.map((i) => i.name).join(" ");
   const lang = detectLanguage(sample);
   const language = lang === "he" ? "Hebrew" : "English";
   const res = await chatJson<unknown>({
     model: estimateModel(),
     system: ESTIMATE_SYSTEM_PROMPT,
-    user: `Write the notes in ${language}.\n\nItems in this meal:\n${items.map(describe).join("\n")}`,
+    user:
+      `Write the notes in ${language}.\n\nItems to estimate:\n${items.map((item, id) => `id ${id}: ${describeItem(item)}`).join("\n")}` +
+      (context.length ? `\n\nOther items in the same meal (context only, do not estimate):\n${context.join("\n")}` : ""),
     schemaName: "calorie_estimates",
     schema: ESTIMATE_SCHEMA,
     reasoningEffort: process.env.LLM_REASONING_ESTIMATE || "low",
