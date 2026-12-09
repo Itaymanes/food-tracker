@@ -68,7 +68,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         )}
       </header>
 
-      {isToday && <MealEntry />}
+      <MealEntry key={date} date={isToday ? undefined : date} />
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-neutral-500">{isToday ? "Today's meals" : "Meals"}</h2>

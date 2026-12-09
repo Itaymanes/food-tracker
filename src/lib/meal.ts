@@ -76,6 +76,8 @@ export const saveMealSchema = z.object({
   rawText: z.string().trim().min(1).max(2000),
   mealType: z.enum(MEAL_TYPES).nullable().optional(),
   items: z.array(savedItemSchema).min(1).max(50),
+  /** Set to log the meal on an earlier day; omitted means now. */
+  localDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 export type SaveMealInput = z.infer<typeof saveMealSchema>;
 

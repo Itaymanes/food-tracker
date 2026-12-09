@@ -29,7 +29,8 @@ const DEBOUNCE_MS = 600;
 /** A saved meal opened for editing. */
 export type SavedMeal = { id: number; rawText: string; mealType: string | null; localDate: string; items: MealItem[] };
 
-export function MealEntry({ meal }: { meal?: SavedMeal }) {
+/** `date`: an earlier day to add the meal to (omit for today). */
+export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
   const router = useRouter();
   const [text, setText] = useState(meal?.rawText ?? "");
   const [initialRows] = useState<Row[]>(() => (meal ? fromSaved(meal.items) : []));
@@ -144,7 +145,7 @@ export function MealEntry({ meal }: { meal?: SavedMeal }) {
       const res = await fetch(meal ? `/api/meals/${meal.id}` : "/api/meals", {
         method: meal ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rawText: text, items: toSavedItems(rows), mealType: mealType || null }),
+        body: JSON.stringify({ rawText: text, items: toSavedItems(rows), mealType: mealType || null, localDate: date }),
       });
       if (!res.ok) throw new Error();
       if (meal) {
@@ -184,7 +185,7 @@ export function MealEntry({ meal }: { meal?: SavedMeal }) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-neutral-900">
       <label htmlFor="meal-text" className="text-sm font-medium text-neutral-500">
-        What did you eat?
+        {date && !meal ? `Add a meal to ${date}` : "What did you eat?"}
       </label>
       <textarea
         id="meal-text"

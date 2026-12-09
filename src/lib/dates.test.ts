@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, isIsoDate, localDate } from "./dates";
+import { addDays, isIsoDate, localDate, pastMealTime } from "./dates";
 
 describe("localDate (Asia/Jerusalem)", () => {
   it("counts 23:30 Israel time as that day, though UTC is a day earlier/later", () => {
@@ -23,5 +23,13 @@ describe("addDays", () => {
     expect(isIsoDate("2026-12-09")).toBe(true);
     expect(isIsoDate("2026-13-40")).toBe(false);
     expect(isIsoDate("yesterday")).toBe(false);
+  });
+});
+
+describe("pastMealTime", () => {
+  it("places the meal at its usual Israel time on that day", () => {
+    expect(pastMealTime("2026-12-08", "dinner").toISOString()).toBe("2026-12-08T17:30:00.000Z");
+    expect(pastMealTime("2026-07-01", "breakfast").toISOString()).toBe("2026-07-01T05:00:00.000Z");
+    expect(localDate(pastMealTime("2026-12-08", null))).toBe("2026-12-08");
   });
 });

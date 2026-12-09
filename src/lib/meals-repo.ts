@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { mealItems, meals, users } from "@/db/schema";
-import { addDays, localDate } from "@/lib/dates";
+import { addDays, localDate, pastMealTime } from "@/lib/dates";
 import { totalKcal, totalMacros, type FoodRef, type MealItem, type SaveMealInput } from "@/lib/meal";
 
 export async function getOrCreateUser(email: string, name?: string | null) {
@@ -16,13 +16,16 @@ export async function getOrCreateUser(email: string, name?: string | null) {
 
 export async function saveMeal(email: string, input: SaveMealInput, now = new Date()) {
   const user = await getOrCreateUser(email);
+  const today = localDate(now, user.timeZone);
+  // A meal added to an earlier day gets that day's usual time for its type.
+  const past = input.localDate && input.localDate < today ? input.localDate : null;
   return getDb().transaction(async (tx) => {
     const [meal] = await tx
       .insert(meals)
       .values({
         userId: user.id,
-        eatenAt: now,
-        localDate: localDate(now, user.timeZone),
+        eatenAt: past ? pastMealTime(past, input.mealType, user.timeZone) : now,
+        localDate: past ?? today,
         mealType: input.mealType ?? null,
         rawText: input.rawText,
         ...mealTotals(input.items),
