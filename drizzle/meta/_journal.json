@@ -36,6 +36,13 @@
       "when": 1796804207158,
       "tag": "0004_weekly_summaries",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796804770511,
+      "tag": "0005_profile",
+      "breakpoints": true
     }
   ]
 }

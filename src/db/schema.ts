@@ -17,6 +17,15 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name"),
   timeZone: text("time_zone").notNull().default("Asia/Jerusalem"),
+  // Profile, for the daily calorie target (all optional until filled in).
+  heightCm: real("height_cm"),
+  birthYear: integer("birth_year"),
+  /** male | female */
+  sex: text("sex"),
+  /** sedentary | light | moderate | active | very_active */
+  activityLevel: text("activity_level"),
+  /** lose | maintain | gain */
+  goal: text("goal"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -92,3 +101,14 @@ export const weeklySummaries = pgTable("weekly_summaries", {
   model: text("model"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("weekly_summaries_user_week_idx").on(t.userId, t.weekStart)]);
+
+/** Weight over time: one row per day it was entered. */
+export const profileMetrics = pgTable("profile_metrics", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  weightKg: real("weight_kg").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("profile_metrics_user_date_idx").on(t.userId, t.date)]);

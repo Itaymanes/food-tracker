@@ -5,6 +5,7 @@ import { requireEmail } from "@/lib/auth/server";
 import { SignOutButton } from "./login/buttons";
 import { addDays, isIsoDate, localDate, localTime } from "@/lib/dates";
 import { getDay } from "@/lib/meals-repo";
+import { getProfile } from "@/lib/profile-repo";
 import { MealEntry } from "./meal-entry";
 
 /** "Today", "Yesterday" or e.g. "Sun, 7 Dec". */
@@ -24,7 +25,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const today = localDate();
   const asked = (await searchParams).date;
   const date = isIsoDate(asked) && asked < today ? asked : today;
-  const day = await getDay(email, date);
+  const [day, { target }] = await Promise.all([getDay(email, date), getProfile(email)]);
   const isToday = date === today;
 
   return (
@@ -55,12 +56,30 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <Link href="/history" className="text-green-700">
               History
             </Link>
+            <Link href="/profile" className="text-green-700">
+              Profile
+            </Link>
             <SignOutButton />
           </div>
         </div>
         <p className="text-4xl font-semibold" data-testid="day-total">
           {day.totalKcal.toLocaleString()} <span className="text-lg font-normal">kcal</span>
         </p>
+        {target && (
+          <p className="text-sm font-medium" data-testid="day-left">
+            {day.totalKcal <= target.target ? (
+              <span className="text-green-700">{(target.target - day.totalKcal).toLocaleString()} kcal left</span>
+            ) : (
+              <span className="text-amber-700">{(day.totalKcal - target.target).toLocaleString()} kcal over</span>
+            )}
+            <span className="font-normal text-neutral-500"> of {target.target.toLocaleString()}</span>
+          </p>
+        )}
+        {!target && (
+          <Link href="/profile" className="text-sm text-green-700">
+            Set a daily target
+          </Link>
+        )}
         <p className="text-sm text-neutral-500" data-testid="day-macros">
           Protein {day.macros.protein} g · Carbs {day.macros.carbs} g · Fat {day.macros.fat} g
         </p>

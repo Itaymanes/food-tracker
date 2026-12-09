@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireEmail } from "@/lib/auth/server";
 import { addDays, isIsoDate, localDate } from "@/lib/dates";
 import { getDays } from "@/lib/meals-repo";
+import { getProfile } from "@/lib/profile-repo";
 import { weekStart, weekStats, type DayTotals } from "@/lib/week";
 import { getWeeklySummary } from "@/lib/weekly-summary";
 import { SummaryPanel } from "./summary-panel";
@@ -20,7 +21,7 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ s
   const current = weekStart(today);
   const asked = (await searchParams).start;
   const start = isIsoDate(asked) && weekStart(asked) === asked && asked < current ? asked : current;
-  const [days, summary] = await Promise.all([getDays(email, start, 7), getWeeklySummary(email, start)]);
+  const [days, summary, { target }] = await Promise.all([getDays(email, start, 7), getWeeklySummary(email, start), getProfile(email)]);
   const stats = weekStats(days);
   const end = addDays(start, 6);
 
@@ -50,7 +51,10 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ s
       </header>
 
       <section className="grid grid-cols-2 gap-3">
-        <Stat label="Average per day" value={stats.loggedDays ? `${stats.avgKcal.toLocaleString()} kcal` : "—"} testId="week-avg" />
+        <Stat label="Average per day" value={stats.loggedDays ? `${stats.avgKcal.toLocaleString()} kcal` : "—"}
+          sub={target ? `Target ${target.target.toLocaleString()} kcal` : undefined}
+          testId="week-avg"
+        />
         <Stat label="Week total" value={`${stats.total.toLocaleString()} kcal`} sub={`${stats.loggedDays} of 7 days logged`} />
         {stats.loggedDays > 0 && (
           <Stat
