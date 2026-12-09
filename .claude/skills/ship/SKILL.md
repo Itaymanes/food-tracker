@@ -1,9 +1,19 @@
 ---
 name: ship
 description: Check, commit, push and confirm the Vercel production deploy of food-tracker. Use when the user says "ship", "deploy", "push it live", or runs /ship after a change is done.
+# A routine, mechanical job: a cheaper model at low effort, in its own sub-agent so that
+# holds even when Claude starts it. Waits for the result instead of running in the background.
+model: sonnet
+effort: low
+context: fork
+background: false
 ---
 
 # Ship
+
+You start without the conversation: work out what changed from `git status` and `git diff`.
+Keep it simple and follow the steps in order; don't refactor or improve code beyond fixing
+what a check or the build reports.
 
 Takes finished work in this repo from the working tree to a confirmed production deploy.
 Vercel deploys `main` automatically; database migrations run in the build (`npm run build`
