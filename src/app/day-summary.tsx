@@ -1,9 +1,11 @@
 /** The day's calories against the target (a ring) and where they came from (macro bars). */
 export function DaySummary({
+  name,
   totalKcal,
   target,
   macros,
 }: {
+  name: string | null;
   totalKcal: number;
   target: number | null;
   macros: { protein: number; carbs: number; fat: number };
@@ -23,6 +25,9 @@ export function DaySummary({
 
   return (
     <section className="rounded-3xl bg-gradient-to-br from-emerald-500 to-green-700 p-5 text-white shadow-lg shadow-green-700/20">
+      <h1 className="mb-4 text-2xl font-semibold" dir="auto" data-testid="greeting">
+        Hello{name ? ` ${name}` : ""}
+      </h1>
       <div className="flex items-center gap-5">
         <div className="relative h-28 w-28 shrink-0">
           <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
@@ -51,7 +56,7 @@ export function DaySummary({
         <div className="flex min-w-0 flex-col gap-1">
           {target ? (
             <>
-              <p className="text-2xl font-semibold leading-tight" data-testid="day-left">
+              <p className="text-lg font-semibold leading-tight" data-testid="day-left">
                 {over
                   ? `${(totalKcal - target).toLocaleString()} kcal over`
                   : `${(target - totalKcal).toLocaleString()} kcal left`}
@@ -59,7 +64,7 @@ export function DaySummary({
               <p className="text-sm text-white/80">of {target.toLocaleString()} kcal target</p>
             </>
           ) : (
-            <p className="text-2xl font-semibold leading-tight">eaten today</p>
+            <p className="text-lg font-semibold leading-tight">eaten today</p>
           )}
         </div>
       </div>
