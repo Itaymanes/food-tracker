@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { mealItems, meals, users } from "@/db/schema";
 import { addDays, localDate, pastMealTime } from "@/lib/dates";
@@ -126,7 +126,13 @@ export async function deleteMeal(email: string, id: number) {
 export async function getHistory(email: string, days = 14) {
   const user = await getOrCreateUser(email);
   const today = localDate(new Date(), user.timeZone);
-  const from = addDays(today, -(days - 1));
+  return (await getDays(email, addDays(today, -(days - 1)), days)).reverse();
+}
+
+/** Totals per day for `days` days starting at `from`, oldest first; days without meals show 0. */
+export async function getDays(email: string, from: string, days: number) {
+  const user = await getOrCreateUser(email);
+  const to = addDays(from, days - 1);
   const rows = await getDb()
     .select({
       date: meals.localDate,
@@ -137,13 +143,23 @@ export async function getHistory(email: string, days = 14) {
       meals: sql<number>`count(*)::int`,
     })
     .from(meals)
-    .where(and(eq(meals.userId, user.id), eq(meals.status, "saved"), gte(meals.localDate, from)))
+    .where(and(eq(meals.userId, user.id), eq(meals.status, "saved"), gte(meals.localDate, from), lte(meals.localDate, to)))
     .groupBy(meals.localDate);
   const byDate = new Map(rows.map((r) => [r.date, r]));
   return Array.from({ length: days }, (_, i) => {
-    const date = addDays(today, -i);
+    const date = addDays(from, i);
     return byDate.get(date) ?? { date, kcal: 0, protein: 0, carbs: 0, fat: 0, meals: 0 };
   });
+}
+
+/** What was eaten each day in the range, for the weekly summary: [{ date, mealType, rawText, totalKcal }]. */
+export async function getMealTexts(email: string, from: string, to: string) {
+  const user = await getOrCreateUser(email);
+  return getDb()
+    .select({ date: meals.localDate, mealType: meals.mealType, rawText: meals.rawText, totalKcal: meals.totalKcal })
+    .from(meals)
+    .where(and(eq(meals.userId, user.id), eq(meals.status, "saved"), gte(meals.localDate, from), lte(meals.localDate, to)))
+    .orderBy(asc(meals.eatenAt));
 }
 
 export async function getDay(email: string, date?: string) {

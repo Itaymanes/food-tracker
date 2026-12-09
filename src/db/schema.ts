@@ -9,6 +9,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
@@ -69,7 +70,7 @@ export const llmCalls = pgTable("llm_calls", {
   userId: integer("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
-  /** parse | estimate */
+  /** parse | estimate | summary */
   step: text("step").notNull(),
   model: text("model"),
   inputTokens: integer("input_tokens").notNull().default(0),
@@ -78,3 +79,16 @@ export const llmCalls = pgTable("llm_calls", {
   ok: boolean("ok").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("llm_calls_user_time_idx").on(t.userId, t.createdAt)]);
+
+/** The model-written summary of one week (Sunday to Saturday); regenerating replaces it. */
+export const weeklySummaries = pgTable("weekly_summaries", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  weekStart: date("week_start").notNull(),
+  narrative: text("narrative").notNull(),
+  suggestions: jsonb("suggestions").$type<string[]>().notNull(),
+  model: text("model"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("weekly_summaries_user_week_idx").on(t.userId, t.weekStart)]);

@@ -8,7 +8,7 @@ import { getOrCreateUser } from "@/lib/meals-repo";
 export const RATE_LIMIT = 40;
 const RATE_WINDOW_MS = 10 * 60_000;
 
-export type LlmStep = "parse" | "estimate";
+export type LlmStep = "parse" | "estimate" | "summary";
 export type LlmCallLog = { model: string | null; inputTokens: number; outputTokens: number; latencyMs: number; ok: boolean };
 
 /** Whether the user still has calls left in the current window. */

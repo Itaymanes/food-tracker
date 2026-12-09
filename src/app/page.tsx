@@ -49,6 +49,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             )}
           </nav>
           <div className="flex items-center gap-3 text-sm">
+            <Link href="/week" className="text-green-700">
+              Week
+            </Link>
             <Link href="/history" className="text-green-700">
               History
             </Link>

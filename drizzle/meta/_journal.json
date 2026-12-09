@@ -29,6 +29,13 @@
       "when": 1796803144230,
       "tag": "0003_llm_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796804207158,
+      "tag": "0004_weekly_summaries",
+      "breakpoints": true
     }
   ]
 }
