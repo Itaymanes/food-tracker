@@ -61,7 +61,7 @@ export function editRow(row: Row, patch: RowPatch): Row {
     confirm: null,
     // The search terms and the chosen food describe the old food; amount changes keep them.
     ...(["name", "variant", "preparation", "answer"].some((f) => f in patch && patch[f as keyof RowPatch] !== row[f as keyof Row])
-      ? { lookupEn: null, lookupHe: null, foodIds: null }
+      ? { lookupEn: null, lookupHe: null, foodIds: null, ...("name" in patch ? { label: null } : {}) }
       : {}),
   };
 }
@@ -125,8 +125,8 @@ export function needsEstimate(row: Row): boolean {
 }
 
 export function toEstimateItem(row: Row): EstimateItem {
-  const { name, nameEn, variant, quantity, unit, preparation, partOf, lookupEn, lookupHe, foodIds, answer } = row;
-  return { name: name.trim(), nameEn, variant, quantity, unit, preparation, partOf, lookupEn, lookupHe, foodIds, answer };
+  const { name, nameEn, variant, quantity, unit, preparation, partOf, lookupEn, lookupHe, foodIds, answer, label } = row;
+  return { name: name.trim(), nameEn, variant, quantity, unit, preparation, partOf, lookupEn, lookupHe, foodIds, answer, label };
 }
 
 /** Short text for the other items of the meal, sent as context with a recalculation. */
@@ -166,10 +166,22 @@ export function toSavedItems(rows: Row[]): MealItem[] {
  * An answer that is just an amount ("1 tbsp", "2", "½ cup", "1.5 כוסות") becomes the
  * row's quantity and unit; anything else ("olive oil", "no sugar") is null.
  */
-export function amountFromAnswer(choice: string): { quantity: number; unit: string | null } | null {
-  const m = choice.trim().match(/^(\d+(?:[.,]\d+)?|½|¼|¾)\s*([^\d\s]{1,15})?$/);
+export function amountFromAnswer(choice: string, itemName = ""): { quantity: number; unit: string | null } | null {
+  // "2 servings (50 g)": the part before the brackets.
+  const m = choice.replace(/\s*\([^)]*\)\s*$/, "").trim().match(/^(\d+\/\d+|\d+(?:[.,]\d+)?|½|¼|¾)\s*([^\d\s]{1,15})?$/);
   if (!m) return null;
   const fractions: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75 };
-  const quantity = fractions[m[1]] ?? Number(m[1].replace(",", "."));
-  return { quantity, unit: m[2]?.trim() || null };
+  const [a, b] = m[1].split("/").map(Number);
+  const quantity = fractions[m[1]] ?? (b ? Math.round((a / b) * 100) / 100 : Number(m[1].replace(",", ".")));
+  const unit = m[2]?.trim() || null;
+  // "2 bananas" for a banana: a count of the item itself, not a unit.
+  return { quantity, unit: unit && sameWord(unit, itemName) ? null : unit };
+}
+
+/** "bananas" / "banana", "בננות" / "בננה": the same word, give or take its ending. */
+function sameWord(a: string, b: string): boolean {
+  const x = a.toLowerCase();
+  const y = b.trim().toLowerCase();
+  const n = Math.min(x.length, y.length) - 1;
+  return n >= 3 && x.slice(0, n) === y.slice(0, n);
 }

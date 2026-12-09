@@ -15,3 +15,26 @@ export async function photoToDataUrl(file: File, maxSide = MAX_SIDE, quality = 0
   bitmap.close();
   return canvas.toDataURL("image/jpeg", quality);
 }
+
+type DetectorLike = { detect(source: ImageBitmapSource): Promise<{ rawValue: string }[]> };
+declare global {
+  // Shape Detection API: in Chrome on Android (and macOS), not yet in TypeScript's DOM types.
+  var BarcodeDetector: (new (options?: { formats?: string[] }) => DetectorLike) | undefined;
+}
+
+/**
+ * A product barcode (EAN/UPC) read on the phone itself, where the browser can (Chrome on
+ * Android); null elsewhere or when there is none. The model also tries to read the digits.
+ */
+export async function readBarcode(file: File): Promise<string | null> {
+  if (typeof globalThis.BarcodeDetector !== "function") return null;
+  try {
+    const detector = new globalThis.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
+    const bitmap = await createImageBitmap(file);
+    const codes = await detector.detect(bitmap);
+    bitmap.close();
+    return codes.map((c) => c.rawValue).find((v) => /^\d{8,14}$/.test(v)) ?? null;
+  } catch {
+    return null;
+  }
+}

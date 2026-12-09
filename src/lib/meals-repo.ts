@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { mealItems, meals, users } from "@/db/schema";
 import { addDays, localDate, pastMealTime } from "@/lib/dates";
-import { totalKcal, totalMacros, type FoodRef, type MealItem, type SaveMealInput } from "@/lib/meal";
+import { totalKcal, totalMacros, type FoodRef, type MealItem, type ProductLabel, type SaveMealInput } from "@/lib/meal";
 
 export async function getOrCreateUser(email: string, name?: string | null) {
   const [user] = await getDb()
@@ -54,6 +54,7 @@ function itemValues(mealId: number, items: SaveMealInput["items"]) {
     fatG: item.fatG ?? null,
     foodRefs: item.foodRefs ?? null,
     basis: item.basis ?? null,
+    label: item.label ?? null,
     source: item.source ?? "llm",
   }));
 }
@@ -91,6 +92,7 @@ export async function getMeal(email: string, id: number) {
       // Keep the same foods if the amount is changed later.
       foodIds: refs?.map((f) => f.id) ?? null,
       basis: r.basis,
+      label: (r.label as ProductLabel | null) ?? null,
       source: r.source as MealItem["source"],
     };
   });

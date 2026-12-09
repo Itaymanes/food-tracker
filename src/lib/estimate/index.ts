@@ -4,6 +4,7 @@ import { detectLanguage } from "@/lib/parse/llm";
 import { placeholderKcal } from "@/lib/parse/stub";
 import { describeItem, llmMatch } from "./llm";
 import { estimateFromMatch } from "./confirm";
+import { labelEstimate } from "./label";
 import { isZeroKcal, zeroEstimate } from "./zero";
 
 export type EstimateOutcome = {
@@ -18,7 +19,10 @@ export type EstimateOutcome = {
  * grams, the numbers come from the databases).
  */
 export async function estimateItems(items: EstimateItem[], context: string[] = []): Promise<EstimateOutcome> {
-  const estimates: (Estimate | null)[] = items.map((i) => (isZeroKcal(i) ? zeroEstimate(i) : null));
+  // Answered in code: zero-calorie drinks, and packaged products with their own label numbers.
+  const estimates: (Estimate | null)[] = items.map((i) =>
+    i.label ? labelEstimate(i, i.label) : isZeroKcal(i) ? zeroEstimate(i) : null,
+  );
   const pending = items.map((item, index) => ({ item, index })).filter((_, i) => !estimates[i]);
 
   if (pending.length === 0) return { estimates: estimates as Estimate[], source: "rules" };

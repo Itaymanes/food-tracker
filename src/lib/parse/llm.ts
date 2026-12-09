@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { chatJson, LlmError } from "@/lib/llm/openai";
-import { PREPARATIONS, type MealItem } from "@/lib/meal";
+import { PREPARATIONS, type MealItem, type ProductLabel } from "@/lib/meal";
 
 const nullable = (type: string | string[]) => ({ type: [...([] as string[]).concat(type), "null"] });
 
@@ -55,14 +55,59 @@ export const PARSE_SCHEMA = {
  * With a photo: the same, plus photo_foods written first, so the model lists everything in
  * the photo before applying the note (without it, a note often made it drop foods it saw).
  */
+const ITEM_SCHEMA = PARSE_SCHEMA.properties.items.items;
 const PHOTO_SCHEMA = {
   ...PARSE_SCHEMA,
   required: ["photo_foods", ...PARSE_SCHEMA.required],
   properties: {
-    photo_foods: { type: "array", items: { type: "string" }, description: "Every food and drink visible in the photo, before reading the note" },
-    ...PARSE_SCHEMA.properties,
+    photo_foods: {
+      type: "array",
+      items: { type: "string" },
+      description: "Everything visible in the photo (foods, drinks, packages, nutrition tables, barcodes), before reading the note",
+    },
+    items: {
+      ...PARSE_SCHEMA.properties.items,
+      items: {
+        ...ITEM_SCHEMA,
+        required: [...ITEM_SCHEMA.required, "label", "barcode"],
+        properties: {
+          ...ITEM_SCHEMA.properties,
+          label: {
+            anyOf: [
+              { type: "null" },
+              {
+                type: "object",
+                additionalProperties: false,
+                required: ["product", "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "serving_g"],
+                properties: {
+                  product: { type: "string", description: "Product name and brand as printed" },
+                  kcal_100g: { type: "number" },
+                  protein_100g: nullable("number"),
+                  carbs_100g: nullable("number"),
+                  fat_100g: nullable("number"),
+                  serving_g: { ...nullable("number"), description: "Grams or ml in one serving, if printed" },
+                },
+              },
+            ],
+          },
+          barcode: { ...nullable("string"), description: "All digits printed under the barcode, or null" },
+        },
+      },
+    },
+    notes: PARSE_SCHEMA.properties.notes,
   },
 };
+
+/** Added to the system prompt when a photo is sent. */
+export const PHOTO_RULES = `
+A photo is attached. The photo and the person's note (if any) describe the same meal: use both, and assume the note is about the photo.
+First fill photo_foods with everything you see. Then decide what the photo shows:
+1. Food or drinks: list every food and drink, with amounts estimated from the portion (plate and cutlery size, slices, cups). Unless the note gives the amount, ask about it so the person can confirm: "About how much <food>?" with your estimate first and 2-3 nearby amounts. These amount questions don't count toward the 3-question limit. Each option is only an amount with its unit ("1 slice", "2 slices", "150 g", "1 cup").
+   With a note as well: change the amounts or kinds it mentions, add foods it mentions that the photo doesn't show, and remove only foods it says were not eaten. Every other food in the photo stays.
+2. A nutrition facts table (on a package or alone): one item for the product. Fill label with the values per 100 g (or 100 ml) as printed; if only per serving is printed, convert to per 100 g with the serving size; if only kJ is printed, kcal = kJ / 4.184. serving_g when a serving size is printed. Name the item after the product (from the package or the note; otherwise a short description). Amount: from the note when it says how much was eaten, in g, ml or servings; otherwise 1 serving (unit "serving") if a serving is printed, else 100 g, and ask "How much did you eat?" with options like "1 serving", "2 servings", "50 g", "100 g". In notes, say in one or two sentences what the label shows: kcal, protein, carbs and fat per 100 g, and the serving size.
+3. A barcode, even alone with no product in view: always one item for the product, with all the digits printed under the bars in barcode (null if you can't read every digit). The product will be looked up by it; the note says how much was eaten. Name the item after the product if the package shows it. Amount as in 2.
+4. Nothing to eat or drink and no barcode or nutrition table (a street, an animal, a person, a document) or too unclear to tell: return no items, and in notes say briefly that the photo couldn't be understood as food or drink, and suggest a clearer photo or typing what was eaten.
+Only items with a nutrition table in the photo get a label; for all others label is null. barcode is null unless a barcode is visible.`;
 
 const responseSchema = z.object({
   items: z.array(
@@ -78,6 +123,18 @@ const responseSchema = z.object({
       lookup_he: z.string(),
       confidence: z.number(),
       question: z.object({ text: z.string(), options: z.array(z.string()) }).nullable(),
+      label: z
+        .object({
+          product: z.string(),
+          kcal_100g: z.number(),
+          protein_100g: z.number().nullable(),
+          carbs_100g: z.number().nullable(),
+          fat_100g: z.number().nullable(),
+          serving_g: z.number().nullable(),
+        })
+        .nullable()
+        .optional(),
+      barcode: z.string().nullable().optional(),
     }),
   ),
   notes: z.string().nullable(),
@@ -90,7 +147,6 @@ Language: the user message says which language to use. Write every text field (n
 
 Rules:
 - One item per ingredient. When the text says what a dish is made of, list those ingredients with part_of set to the dish ("salad of 5 tomatoes, 3 cucumbers" -> tomato and cucumber, part_of "salad"; "omelette of 2 eggs" -> 2 eggs, preparation fried, part_of "omelette"). Never add a separate item for the dish itself when its ingredients are listed. Keep a dish as one item when its ingredients are not given ("a slice of pizza", "schnitzel").
-- From a photo: list the foods you can see, with amounts estimated from the portion size, and ask about what a photo can't show when it matters for calories (oil or butter used, sugar in a drink, type of milk). With a note as well: first list every food in the photo, then apply the note: change the amounts or kinds it mentions, add foods it mentions that the photo doesn't show, and remove only foods it says were not eaten. Every other food in the photo stays.
 - Additions are their own items: milk or sugar in coffee or tea, butter or spread on bread, dressing or oil on a salad. Use part_of for what they were added to. What they were added to is listed too when it is a food or drink of its own (coffee with milk -> coffee and milk; bread with butter -> bread and butter), but not when it is just the dish's name (salad).
 - Never add ingredients that are not in the text.
 - quantity: the number written; "a"/"an"/"one" or a unit word without a number means 1. Use null only when no amount is implied at all.
@@ -107,6 +163,8 @@ Rules:
 export type ParseResult = {
   items: MealItem[];
   notes: string | null;
+  /** With a photo: everything the model saw in it. */
+  photoFoods: string[];
   model: string;
   latencyMs: number;
   inputTokens: number;
@@ -124,15 +182,26 @@ export function detectLanguage(text: string): "he" | "en" {
   return hebrew >= latin && hebrew > 0 ? "he" : "en";
 }
 
-/** `image`: an optional photo of the meal (data URL); the text then adds to or corrects it. */
-export async function llmParse(text: string, image?: string): Promise<ParseResult> {
-  const language = detectLanguage(text) === "he" ? "Hebrew" : "English";
+/**
+ * `image`: an optional photo (data URL) of food, a nutrition label or a barcode; the text is
+ * a note about it. `barcode`: digits the phone already read from the photo, if any.
+ */
+export async function llmParse(text: string, image?: string, barcode?: string): Promise<ParseResult> {
+  const language = text
+    ? detectLanguage(text) === "he" ? "Hebrew" : "English"
+    : image
+      ? "the language of the text printed in the photo, or Hebrew if there is none; use that one language for every text field, including options and units"
+      : "English";
   const what = image
-    ? `The photo shows what I ate.${text ? ` My note about it:\n${text}` : ""}`
+    ? [
+        "The photo shows what I ate.",
+        barcode ? `The phone's barcode scanner read this barcode in the photo: ${barcode}.` : "",
+        text ? `My note about it:\n${text}` : "",
+      ].filter(Boolean).join("\n")
     : `What I ate:\n${text}`;
   const res = await chatJson<unknown>({
     model: parseModel(),
-    system: PARSE_SYSTEM_PROMPT,
+    system: image ? PARSE_SYSTEM_PROMPT + PHOTO_RULES : PARSE_SYSTEM_PROMPT,
     user: { text: `Write all text fields in ${language}.\n\n${what}`, images: image ? [image] : [] },
     schemaName: "meal_items",
     schema: image ? PHOTO_SCHEMA : PARSE_SCHEMA,
@@ -143,7 +212,7 @@ export async function llmParse(text: string, image?: string): Promise<ParseResul
   });
   const parsed = responseSchema.safeParse(res.data);
   if (!parsed.success) throw new LlmError("OpenAI response did not match the schema");
-  return { ...res, items: toMealItems(parsed.data.items), notes: parsed.data.notes };
+  return { ...res, items: toMealItems(parsed.data.items), notes: parsed.data.notes, photoFoods: parsed.data.photo_foods ?? [] };
 }
 
 /** Maps the model's snake_case items to MealItem. Calories come later, from the estimate step. */
@@ -160,7 +229,25 @@ export function toMealItems(items: z.infer<typeof responseSchema>["items"]): Mea
     lookupHe: i.lookup_he.trim() || null,
     confidence: Math.min(1, Math.max(0, i.confidence)),
     question: i.question && i.question.text.trim() ? { text: i.question.text, options: i.question.options.slice(0, 8) } : null,
+    label: toLabel(i.label, i.barcode),
+    barcode: i.barcode && /^\d{8,14}$/.test(i.barcode.replace(/\D/g, "")) ? i.barcode.replace(/\D/g, "") : null,
     kcal: null,
     basis: null,
   }));
+}
+
+/** The label the model read off the photo, if it is plausible (calories per 100 g between 0 and 900). */
+function toLabel(l: z.infer<typeof responseSchema>["items"][number]["label"], barcode?: string | null): ProductLabel | null {
+  if (!l || !(l.kcal_100g >= 0 && l.kcal_100g <= 900)) return null;
+  const g = (v: number | null) => (v !== null && v >= 0 && v <= 100 ? v : null);
+  return {
+    source: "label",
+    product: l.product.trim().slice(0, 300) || "product",
+    barcode: barcode && /^\d{8,14}$/.test(barcode) ? barcode : null,
+    kcal100: l.kcal_100g,
+    protein100: g(l.protein_100g),
+    carbs100: g(l.carbs_100g),
+    fat100: g(l.fat_100g),
+    servingG: l.serving_g && l.serving_g > 0 && l.serving_g <= 5000 ? l.serving_g : null,
+  };
 }

@@ -71,6 +71,8 @@ export const mealItems = pgTable("meal_items", {
   /** The database entries the numbers came from: [{ source: "usda" | "moh", id, name }]. */
   foodRefs: jsonb("food_refs"),
   basis: text("basis"),
+  /** A packaged product's own nutrition (from its label or barcode), when the item has one. */
+  label: jsonb("label"),
   source: text("source").notNull().default("llm"),
 }, (t) => [index("meal_items_meal_idx").on(t.mealId)]);
 

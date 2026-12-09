@@ -19,7 +19,7 @@ import {
   type Row,
   type RowPatch,
 } from "@/lib/rows";
-import { photoToDataUrl } from "@/lib/photo";
+import { photoToDataUrl, readBarcode } from "@/lib/photo";
 import { ItemRow } from "./item-row";
 
 type Stage = "idle" | "parsing" | "review" | "saving";
@@ -36,6 +36,8 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
   const [text, setText] = useState(meal?.rawText ?? "");
   /** A photo of the meal (shrunk data URL), sent to the parser with the text. Not stored. */
   const [photo, setPhoto] = useState<string | null>(null);
+  /** A barcode the phone read from the photo (Android Chrome), sent along to be looked up. */
+  const [barcode, setBarcode] = useState<string | null>(null);
   const [initialRows] = useState<Row[]>(() => (meal ? fromSaved(meal.items) : []));
   const [rows, setRows] = useState<Row[]>(initialRows);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -121,10 +123,16 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
       const res = await fetch("/api/meals/parse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, image: photo ?? undefined }),
+        body: JSON.stringify({ text, image: photo ?? undefined, barcode: (photo && barcode) || undefined }),
       });
       const data = (await res.json().catch(() => ({}))) as { items?: MealItem[]; notes?: string | null; error?: string };
       if (!res.ok || !data.items) throw new Error(data.error);
+      if (data.items.length === 0) {
+        // Nothing to eat in it (e.g. a photo of a street): the model's notes say why.
+        setError(data.notes || "Couldn't find any food or drink in this. Try a clearer photo, or type what you ate.");
+        setStage("idle");
+        return;
+      }
       // Show what was understood now; calories fill in when the estimate returns.
       resetList(toRows(data.items));
       setNotes(data.notes ?? null);
@@ -210,7 +218,9 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
     if (!file) return;
     setError(null);
     try {
-      setPhoto(await photoToDataUrl(file));
+      const [url, code] = await Promise.all([photoToDataUrl(file), readBarcode(file)]);
+      setPhoto(url);
+      setBarcode(code);
       inputChanged();
     } catch {
       setError("Couldn't read this photo. Try another one.");
@@ -242,17 +252,24 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL */}
             <img src={photo} alt="Meal photo" className="h-20 w-20 rounded-xl object-cover" data-testid="photo-preview" />
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setPhoto(null);
-                inputChanged();
-              }}
-              className="text-sm text-neutral-500"
-            >
-              Remove photo
-            </button>
+            <div className="flex flex-col items-start gap-1">
+              <p className="text-xs text-neutral-500">
+                Food, a nutrition label or a barcode. Photos take longer to analyze, usually 5–15 seconds.
+                {barcode && <span data-testid="photo-barcode"> Barcode {barcode} found.</span>}
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setPhoto(null);
+                  setBarcode(null);
+                  inputChanged();
+                }}
+                className="text-sm text-neutral-500"
+              >
+                Remove photo
+              </button>
+            </div>
           </div>
         ) : (
           <label className="self-start cursor-pointer rounded-lg px-1 text-sm font-medium text-green-700">
@@ -275,7 +292,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           disabled={busy || (!text.trim() && !photo)}
           className="rounded-xl bg-green-600 py-3 font-medium text-white disabled:opacity-50"
         >
-          {stage === "parsing" ? "Analyzing…" : "Analyze"}
+          {stage === "parsing" ? (photo ? "Analyzing the photo…" : "Analyzing…") : "Analyze"}
         </button>
       )}
 

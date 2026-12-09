@@ -51,7 +51,7 @@ export function ItemRow({
             label: o,
             kcal: null,
             // "1 tbsp" sets the amount; other answers ("olive oil") go to the estimate as an answer.
-            pick: () => onEdit(amountFromAnswer(o) ?? { answer: { question: row.question!.text, choice: o } }),
+            pick: () => onEdit(amountFromAnswer(o, row.name) ?? { answer: { question: row.question!.text, choice: o } }),
           })),
         }
       : null;

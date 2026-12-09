@@ -12,11 +12,30 @@ export const PREPARATIONS = [
 
 export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
 
-export const FOOD_SOURCES = ["usda", "moh"] as const;
+export const FOOD_SOURCES = ["usda", "moh", "label", "off"] as const;
 export const SOURCE_LABELS: Record<(typeof FOOD_SOURCES)[number], string> = {
   usda: "USDA FoodData Central",
   moh: "Israeli Ministry of Health",
+  label: "Nutrition label (photo)",
+  off: "Open Food Facts (barcode)",
 };
+
+/**
+ * A packaged product's own nutrition, per 100 g (or 100 ml): read from the label in a photo,
+ * or found online by its barcode. When an item has one, it is used instead of the databases.
+ */
+export const productLabelSchema = z.object({
+  source: z.enum(["label", "off"]),
+  product: z.string().max(300),
+  barcode: z.string().max(20).nullable(),
+  kcal100: z.number().nonnegative().max(1000),
+  protein100: z.number().nonnegative().max(100).nullable(),
+  carbs100: z.number().nonnegative().max(100).nullable(),
+  fat100: z.number().nonnegative().max(100).nullable(),
+  /** Grams (or ml) in one serving, as printed. */
+  servingG: z.number().positive().max(5000).nullable(),
+});
+export type ProductLabel = z.infer<typeof productLabelSchema>;
 
 export const foodRefSchema = z.object({
   source: z.enum(FOOD_SOURCES),
@@ -52,6 +71,10 @@ export const mealItemSchema = z.object({
   foodRefs: z.array(foodRefSchema).max(4).nullable().optional(),
   /** llm: as estimated; user_edit: the user changed the item or set its calories. */
   source: z.enum(["llm", "user_edit"]).optional(),
+  /** A packaged product's own nutrition (label or barcode); used instead of the databases. */
+  label: productLabelSchema.nullable().optional(),
+  /** Digits of a barcode seen in the photo, before it is looked up (parse step only). */
+  barcode: z.string().regex(/^\d{8,14}$/).nullable().optional(),
   /** Dish the item belongs to, e.g. "salad". */
   partOf: z.string().max(200).nullable().optional(),
   /** Only in parse results (not saved yet): how sure the parser is, and what it wants to ask. */
@@ -74,6 +97,8 @@ export const parseRequestSchema = z
   .object({
     text: z.string().trim().max(2000).default(""),
     image: imageSchema.optional(),
+    /** A barcode the phone itself read from the photo (Android's barcode detector), if any. */
+    barcode: z.string().regex(/^\d{8,14}$/).optional(),
   })
   .refine((r) => r.text.length > 0 || r.image, { message: "text or image required" });
 
@@ -104,6 +129,7 @@ export const estimateItemSchema = mealItemSchema.pick({
   lookupHe: true,
   foodIds: true,
   answer: true,
+  label: true,
 });
 export type EstimateItem = z.infer<typeof estimateItemSchema>;
 

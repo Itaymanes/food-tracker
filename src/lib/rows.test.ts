@@ -98,6 +98,11 @@ describe("amountFromAnswer", () => {
     expect(amountFromAnswer("½ cup")).toEqual({ quantity: 0.5, unit: "cup" });
     expect(amountFromAnswer("2 כפות")).toEqual({ quantity: 2, unit: "כפות" });
     expect(amountFromAnswer("3")).toEqual({ quantity: 3, unit: null });
+    expect(amountFromAnswer("1/2 cup")).toEqual({ quantity: 0.5, unit: "cup" });
+    expect(amountFromAnswer("2 מנות (50 גרם)")).toEqual({ quantity: 2, unit: "מנות" });
+    expect(amountFromAnswer("2 בננות", "בננה")).toEqual({ quantity: 2, unit: null });
+    expect(amountFromAnswer("2 croissants", "croissant")).toEqual({ quantity: 2, unit: null });
+    expect(amountFromAnswer("2 slices", "bread")).toEqual({ quantity: 2, unit: "slices" });
   });
   it("leaves other answers alone", async () => {
     const { amountFromAnswer } = await import("./rows");
