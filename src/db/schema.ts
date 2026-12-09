@@ -116,3 +116,28 @@ export const profileMetrics = pgTable("profile_metrics", {
   weightKg: real("weight_kg").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("profile_metrics_user_date_idx").on(t.userId, t.date)]);
+
+/**
+ * What the app suggested for a meal vs what the person saved, one row per save
+ * (see lib/feedback.ts). Kept when the meal is deleted: it is data for improving the app.
+ */
+export const mealFeedback = pgTable("meal_feedback", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  mealId: integer("meal_id").references(() => meals.id, { onDelete: "set null" }),
+  /** create: a new meal from a parse; update: a saved meal edited. */
+  kind: text("kind").notNull(),
+  draftId: text("draft_id"),
+  traceId: text("trace_id"),
+  rawText: text("raw_text").notNull(),
+  hadPhoto: boolean("had_photo").notNull().default(false),
+  draft: jsonb("draft").notNull(),
+  saved: jsonb("saved").notNull(),
+  changes: jsonb("changes").notNull(),
+  corrections: integer("corrections").notNull(),
+  questionsAsked: integer("questions_asked").notNull(),
+  questionsAnswered: integer("questions_answered").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("meal_feedback_user_time_idx").on(t.userId, t.createdAt)]);

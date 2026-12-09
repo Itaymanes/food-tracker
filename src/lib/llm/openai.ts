@@ -1,4 +1,5 @@
 import "server-only";
+import { startObservation } from "@langfuse/tracing";
 
 export class LlmError extends Error {}
 
@@ -43,6 +44,38 @@ export async function chatJson<T>(opts: {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new LlmError("OPENAI_API_KEY is not set");
 
+  const messages = [{ role: "system", content: opts.system }, userMessage(opts.user)];
+  // A Langfuse generation (a no-op unless tracing is on, see src/instrumentation.ts).
+  const generation = startObservation(
+    opts.schemaName,
+    {
+      model: opts.model,
+      input: messages,
+      modelParameters: opts.reasoningEffort ? { reasoning_effort: opts.reasoningEffort } : undefined,
+    },
+    { asType: "generation" },
+  );
+  try {
+    const result = await callOpenAi<T>(apiKey, messages, opts);
+    generation.update({
+      model: result.model,
+      output: result.data,
+      usageDetails: { input: result.inputTokens, output: result.outputTokens },
+    });
+    return result;
+  } catch (e) {
+    generation.update({ level: "ERROR", statusMessage: e instanceof Error ? e.message : String(e) });
+    throw e;
+  } finally {
+    generation.end();
+  }
+}
+
+async function callOpenAi<T>(
+  apiKey: string,
+  messages: unknown[],
+  opts: Parameters<typeof chatJson>[0],
+): Promise<ChatJsonResult<T>> {
   const started = Date.now();
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -50,10 +83,7 @@ export async function chatJson<T>(opts: {
     signal: AbortSignal.timeout(opts.timeoutMs ?? 20_000),
     body: JSON.stringify({
       model: opts.model,
-      messages: [
-        { role: "system", content: opts.system },
-        userMessage(opts.user),
-      ],
+      messages,
       response_format: {
         type: "json_schema",
         json_schema: { name: opts.schemaName, strict: true, schema: opts.schema },

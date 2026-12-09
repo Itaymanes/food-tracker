@@ -5,6 +5,8 @@ import { LlmError } from "@/lib/llm/openai";
 import { logLlmCall, underRateLimit } from "@/lib/llm-usage";
 import { weekStart } from "@/lib/week";
 import { writeWeeklySummary } from "@/lib/weekly-summary";
+import { getOrCreateUser } from "@/lib/meals-repo";
+import { traced } from "@/lib/tracing";
 
 /** Writes the summary of the week that starts on `start` (a Sunday). */
 export async function POST(req: Request) {
@@ -23,7 +25,13 @@ export async function POST(req: Request) {
   }
   const started = Date.now();
   try {
-    const result = await writeWeeklySummary(email, start);
+    const user = await getOrCreateUser(email);
+    const { result } = await traced(
+      "weekly-summary",
+      { userId: user.id, input: { weekStart: start } },
+      () => writeWeeklySummary(email, start),
+      (r) => r?.summary ?? null,
+    );
     if (!result) return NextResponse.json({ error: "No meals logged this week." }, { status: 400 });
     await logLlmCall(email, "summary", { ...result.call, ok: true });
     return NextResponse.json(result.summary);

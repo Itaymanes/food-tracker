@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { feedbackSchema } from "@/lib/feedback";
 
 export const PREPARATIONS = [
   "fresh",
@@ -99,6 +100,8 @@ export const parseRequestSchema = z
     image: imageSchema.optional(),
     /** A barcode the phone itself read from the photo (Android's barcode detector), if any. */
     barcode: z.string().regex(/^\d{8,14}$/).optional(),
+    /** Groups this meal's parse and estimate traces. */
+    draftId: z.string().max(64).optional(),
   })
   .refine((r) => r.text.length > 0 || r.image, { message: "text or image required" });
 
@@ -113,6 +116,9 @@ export const saveMealSchema = z.object({
   items: z.array(savedItemSchema).min(1).max(50),
   /** Set to log the meal on an earlier day; omitted means now. */
   localDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  /** What the app suggested, to record how the person changed it (lib/feedback.ts). */
+  // Never blocks saving the meal: bad feedback is dropped.
+  feedback: feedbackSchema.optional().catch(undefined),
 });
 export type SaveMealInput = z.infer<typeof saveMealSchema>;
 
@@ -137,6 +143,7 @@ export const estimateRequestSchema = z.object({
   items: z.array(estimateItemSchema).min(1).max(50),
   /** The meal's other items, e.g. "2 eggs (part of omelette)". Context only, not estimated. */
   context: z.array(z.string().max(300)).max(50).optional(),
+  draftId: z.string().max(64).optional(),
 });
 
 /**

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireEmail } from "@/lib/auth/server";
 import { saveMealSchema } from "@/lib/meal";
+import { recordFeedback } from "@/lib/feedback-repo";
 import { getDay, saveMeal } from "@/lib/meals-repo";
 
 export async function POST(req: Request) {
@@ -12,6 +13,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid input" }, { status: 400 });
   }
   const meal = await saveMeal(email, parsed.data);
+  const { feedback, rawText, items } = parsed.data;
+  if (feedback) await recordFeedback(email, meal.id, "create", rawText, items, feedback);
   return NextResponse.json({ id: meal.id, totalKcal: meal.totalKcal }, { status: 201 });
 }
 

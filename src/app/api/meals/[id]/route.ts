@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireEmail } from "@/lib/auth/server";
 import { saveMealSchema } from "@/lib/meal";
+import { recordFeedback } from "@/lib/feedback-repo";
 import { deleteMeal, updateMeal } from "@/lib/meals-repo";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -19,6 +20,8 @@ export async function PUT(req: Request, ctx: Ctx) {
   if (!id || !parsed.success) return NextResponse.json({ error: "invalid input" }, { status: 400 });
   const meal = await updateMeal(email, id, parsed.data);
   if (!meal) return NextResponse.json({ error: "not found" }, { status: 404 });
+  const { feedback, rawText, items } = parsed.data;
+  if (feedback) await recordFeedback(email, meal.id, "update", rawText, items, feedback);
   return NextResponse.json({ id: meal.id, totalKcal: meal.totalKcal, localDate: meal.localDate });
 }
 

@@ -13,6 +13,8 @@ export type Row = MealItem & {
   notFound?: boolean;
   /** A question for the user about which food this is (see estimate/confirm.ts). */
   confirm?: Confirm | null;
+  /** Index of the suggested item this row started as (for feedback); unset for added rows. */
+  origin?: number;
 };
 
 /** Fields that change the calories when edited. */
@@ -25,12 +27,12 @@ export function newKey(): string {
 }
 
 export function toRows(items: MealItem[]): Row[] {
-  return items.map((item) => ({ ...item, key: newKey(), version: 0, kcal: null, basis: null, gramsEstimate: null }));
+  return items.map((item, origin) => ({ ...item, key: newKey(), version: 0, origin, kcal: null, basis: null, gramsEstimate: null }));
 }
 
 /** Rows for a saved meal: its numbers are kept, so nothing is recalculated until edited. */
 export function fromSaved(items: MealItem[]): Row[] {
-  return items.map((item) => ({ ...item, key: newKey(), version: 0, kcalOverride: item.source === "user_edit" && !item.foodRefs?.length }));
+  return items.map((item, origin) => ({ ...item, key: newKey(), version: 0, origin, kcalOverride: item.source === "user_edit" && !item.foodRefs?.length }));
 }
 
 export function emptyRow(): Row {
@@ -156,10 +158,15 @@ export function readyToSave(rows: Row[]): boolean {
 export function toSavedItems(rows: Row[]): MealItem[] {
   return rows
     .filter((r) => r.name.trim() !== "")
-    .map(({ key: _k, version: _v, kcalOverride: _o, notFound: _n, confirm: _f, confidence: _c, question: _q, ...item }) => ({
+    .map(({ key: _k, version: _v, origin: _g, kcalOverride: _o, notFound: _n, confirm: _f, confidence: _c, question: _q, ...item }) => ({
       ...item,
       name: item.name.trim(),
     }));
+}
+
+/** For each row that will be saved, the suggested item it came from, or -1 if added. */
+export function feedbackOrigins(rows: Row[]): number[] {
+  return rows.filter((r) => r.name.trim() !== "").map((r) => r.origin ?? -1);
 }
 
 /**

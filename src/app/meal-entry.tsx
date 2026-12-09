@@ -18,6 +18,7 @@ import {
   toSavedItems,
   type Row,
   type RowPatch,
+  feedbackOrigins,
 } from "@/lib/rows";
 import { photoToDataUrl, readBarcode } from "@/lib/photo";
 import { ItemRow } from "./item-row";
@@ -59,6 +60,10 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Bumped when the list is replaced, so answers for an old list are dropped.
   const listId = useRef(0);
+  // What the app suggested (parse result plus first estimates), to record what the person changed.
+  const draftRef = useRef<MealItem[] | null>(meal ? meal.items : null);
+  const draftIdRef = useRef<string | null>(null);
+  const traceIdRef = useRef<string | null>(null);
 
   /** Estimates one row, with the rest of the meal as context. */
   const estimateRow = useCallback(
@@ -72,12 +77,18 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
         const res = await fetch("/api/meals/estimate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ items: [toEstimateItem(row)], context }),
+          body: JSON.stringify({ items: [toEstimateItem(row)], context, draftId: draftIdRef.current ?? undefined }),
         });
         const data = (await res.json().catch(() => ({}))) as { estimates?: Estimate[]; error?: string };
         if (!res.ok || !data.estimates) throw new Error(data.error);
-        if (list === listId.current)
+        if (list === listId.current) {
           commit(applyEstimates(rowsRef.current, [{ key: row.key, version: row.version }], data.estimates));
+          // The first estimate of an untouched row is part of what the app suggested.
+          const fresh = rowsRef.current.find((r) => r.key === row.key);
+          const draft = draftRef.current;
+          if (fresh && fresh.version === 0 && fresh.origin !== undefined && draft?.[fresh.origin])
+            draft[fresh.origin] = { ...draft[fresh.origin], kcal: fresh.kcal, gramsEstimate: fresh.gramsEstimate, foodRefs: fresh.foodRefs };
+        }
       } catch (e) {
         if (list === listId.current)
           setEstimateError((e instanceof Error && e.message) || "Couldn't work out the calories. Try again.");
@@ -117,15 +128,17 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
 
   async function analyze() {
     setError(null);
+    draftIdRef.current = crypto.randomUUID();
+    traceIdRef.current = null;
     resetList([]);
     setStage("parsing");
     try {
       const res = await fetch("/api/meals/parse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, image: photo ?? undefined, barcode: (photo && barcode) || undefined }),
+        body: JSON.stringify({ text, image: photo ?? undefined, barcode: (photo && barcode) || undefined, draftId: draftIdRef.current }),
       });
-      const data = (await res.json().catch(() => ({}))) as { items?: MealItem[]; notes?: string | null; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { items?: MealItem[]; notes?: string | null; traceId?: string | null; error?: string };
       if (!res.ok || !data.items) throw new Error(data.error);
       if (data.items.length === 0) {
         // Nothing to eat in it (e.g. a photo of a street): the model's notes say why.
@@ -133,6 +146,8 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
         setStage("idle");
         return;
       }
+      draftRef.current = data.items.map((i) => ({ ...i }));
+      traceIdRef.current = data.traceId ?? null;
       // Show what was understood now; calories fill in when the estimate returns.
       resetList(toRows(data.items));
       setNotes(data.notes ?? null);
@@ -152,6 +167,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
   /** When analyzing fails: go straight to the list with one empty item to fill in by hand. */
   function enterManually() {
     setError(null);
+    if (!meal) draftRef.current = [];
     resetList([emptyRow()]);
     setNotes(null);
     setStage("review");
@@ -171,7 +187,21 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
       const res = await fetch(meal ? `/api/meals/${meal.id}` : "/api/meals", {
         method: meal ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rawText: text.trim() || describeRows(rows), items: toSavedItems(rows), mealType: mealType || null, localDate: date }),
+        body: JSON.stringify({
+          rawText: text.trim() || describeRows(rows),
+          items: toSavedItems(rows),
+          mealType: mealType || null,
+          localDate: date,
+          feedback: draftRef.current
+            ? {
+                draftId: draftIdRef.current,
+                traceId: traceIdRef.current,
+                draft: draftRef.current,
+                origin: feedbackOrigins(rows),
+                photo: Boolean(photo),
+              }
+            : undefined,
+        }),
       });
       if (!res.ok) throw new Error();
       if (meal) {
@@ -181,6 +211,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
       }
       setText("");
       setPhoto(null);
+      draftRef.current = draftIdRef.current = traceIdRef.current = null;
       resetList([]);
       setNotes(null);
       setMealType("");

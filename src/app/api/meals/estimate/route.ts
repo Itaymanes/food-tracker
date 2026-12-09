@@ -4,6 +4,8 @@ import { estimateItems } from "@/lib/estimate";
 import { LlmError } from "@/lib/llm/openai";
 import { logLlmCall, underRateLimit } from "@/lib/llm-usage";
 import { estimateRequestSchema } from "@/lib/meal";
+import { getOrCreateUser } from "@/lib/meals-repo";
+import { traced } from "@/lib/tracing";
 
 export async function POST(req: Request) {
   const email = await requireEmail();
@@ -19,7 +21,15 @@ export async function POST(req: Request) {
   }
   const started = Date.now();
   try {
-    const { estimates, source, log } = await estimateItems(parsed.data.items, parsed.data.context);
+    const { items, context, draftId } = parsed.data;
+    const user = await getOrCreateUser(email);
+    const { result } = await traced(
+      "meal-estimate",
+      { userId: user.id, sessionId: draftId, input: { items, context } },
+      () => estimateItems(items, context),
+      (r) => r.estimates,
+    );
+    const { estimates, source, log } = result;
     if (log) await logLlmCall(email, "estimate", { ...log, ok: true });
     if (log)
       console.log(

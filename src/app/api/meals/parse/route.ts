@@ -7,6 +7,8 @@ import { lookupBarcode } from "@/lib/barcode";
 import type { MealItem } from "@/lib/meal";
 import { detectLanguage, llmParse } from "@/lib/parse/llm";
 import { stubParse } from "@/lib/parse/stub";
+import { getOrCreateUser } from "@/lib/meals-repo";
+import { traced } from "@/lib/tracing";
 
 export async function POST(req: Request) {
   const email = await requireEmail();
@@ -29,11 +31,26 @@ export async function POST(req: Request) {
   }
   const started = Date.now();
   try {
-    const { text, image, barcode } = parsed.data;
-    const result = await llmParse(text, image, barcode);
-    // If the model listed nothing but did see barcode digits, look those up anyway.
-    const seenCode = result.items.length ? undefined : result.photoFoods.join(" ").match(/\b\d{8,14}\b/)?.[0];
-    if (image) await addBarcodeProducts(result, barcode ?? seenCode, detectLanguage(text || result.items.map((i) => i.name).join(" ")), text !== "");
+    const { text, image, barcode, draftId } = parsed.data;
+    const user = await getOrCreateUser(email);
+    const { result, traceId } = await traced(
+      "meal-parse",
+      {
+        userId: user.id,
+        sessionId: draftId,
+        // The photo itself is in the generation's input.
+        input: { text, photo: Boolean(image), barcode: barcode ?? null },
+        tags: [image ? "photo" : "text"],
+      },
+      async () => {
+        const result = await llmParse(text, image, barcode);
+        // If the model listed nothing but did see barcode digits, look those up anyway.
+        const seenCode = result.items.length ? undefined : result.photoFoods.join(" ").match(/\b\d{8,14}\b/)?.[0];
+        if (image) await addBarcodeProducts(result, barcode ?? seenCode, detectLanguage(text || result.items.map((i) => i.name).join(" ")), text !== "");
+        return result;
+      },
+      (r) => ({ items: r.items, notes: r.notes }),
+    );
     await logLlmCall(email, "parse", { ...result, ok: true });
     console.log(
       `[parse] model=${result.model} items=${result.items.length} ms=${result.latencyMs} in=${result.inputTokens} out=${result.outputTokens}`,
@@ -43,6 +60,7 @@ export async function POST(req: Request) {
       notes: result.notes,
       totalKcal: totalKcal(result.items),
       source: "llm",
+      traceId,
     });
   } catch (e) {
     console.error("[parse] failed:", e instanceof LlmError ? e.message : e);
