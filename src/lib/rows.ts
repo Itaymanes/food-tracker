@@ -1,4 +1,4 @@
-import type { Estimate, EstimateItem, MealItem } from "@/lib/meal";
+import type { Confirm, Estimate, EstimateItem, MealItem } from "@/lib/meal";
 
 /**
  * An item on the review screen. `version` goes up on every change, so a late
@@ -9,6 +9,10 @@ export type Row = MealItem & {
   version: number;
   /** The user typed the calories; don't estimate this row. */
   kcalOverride?: boolean;
+  /** Neither database has this food; waits for the user to rename it or type calories. */
+  notFound?: boolean;
+  /** A question for the user about which food this is (see estimate/confirm.ts). */
+  confirm?: Confirm | null;
 };
 
 /** Fields that change the calories when edited. */
@@ -42,8 +46,18 @@ export function editRow(row: Row, patch: RowPatch): Row {
     basis: null,
     gramsEstimate: null,
     kcalOverride: false,
+    notFound: false,
+    proteinG: null,
+    carbsG: null,
+    fatG: null,
+    foodRefs: null,
     // An answered assumption is no longer a question.
     question: null,
+    confirm: null,
+    // The search terms and the chosen food describe the old food; amount changes keep them.
+    ...(["name", "variant", "preparation"].some((f) => f in patch && patch[f as keyof RowPatch] !== row[f as keyof Row])
+      ? { lookupEn: null, lookupHe: null, foodIds: null }
+      : {}),
   };
 }
 
@@ -64,25 +78,50 @@ function renameForVariant(row: Row, patch: RowPatch): RowPatch {
 
 /** The user sets the calories directly. `null` goes back to the estimate. */
 export function overrideKcal(row: Row, kcal: number | null): Row {
-  if (kcal === null) return { ...row, version: row.version + 1, kcal: null, basis: null, kcalOverride: false };
+  const cleared = { proteinG: null, carbsG: null, fatG: null, foodRefs: null, basis: null, notFound: false, confirm: null };
+  if (kcal === null) return { ...row, ...cleared, version: row.version + 1, kcal: null, kcalOverride: false };
   return {
     ...row,
+    ...cleared,
     version: row.version + 1,
     kcal: Math.max(0, Math.round(kcal)),
-    basis: null,
     source: "user_edit",
     kcalOverride: true,
   };
 }
 
+/**
+ * The user answered a confirmation question: use that option's numbers, and keep its
+ * food for this row, so a later amount change recalculates without asking again.
+ */
+export function chooseOption(row: Row, index: number): Row {
+  const o = row.confirm?.options[index];
+  if (!o) return row;
+  return {
+    ...row,
+    version: row.version + 1,
+    kcal: o.kcal,
+    proteinG: o.proteinG,
+    carbsG: o.carbsG,
+    fatG: o.fatG,
+    basis: o.basis,
+    foodRefs: o.foodRefs,
+    foodIds: o.foodRefs.map((r) => r.id),
+    confirm: null,
+    notFound: false,
+    kcalOverride: false,
+    source: "user_edit",
+  };
+}
+
 /** Rows that have a name but no calories yet. */
 export function needsEstimate(row: Row): boolean {
-  return row.kcal === null && !row.kcalOverride && row.name.trim() !== "";
+  return row.kcal === null && !row.kcalOverride && !row.notFound && !row.confirm && row.name.trim() !== "";
 }
 
 export function toEstimateItem(row: Row): EstimateItem {
-  const { name, nameEn, variant, quantity, unit, preparation, partOf } = row;
-  return { name: name.trim(), nameEn, variant, quantity, unit, preparation, partOf };
+  const { name, nameEn, variant, quantity, unit, preparation, partOf, lookupEn, lookupHe, foodIds } = row;
+  return { name: name.trim(), nameEn, variant, quantity, unit, preparation, partOf, lookupEn, lookupHe, foodIds };
 }
 
 /** Short text for the other items of the meal, sent as context with a recalculation. */
@@ -98,7 +137,7 @@ export function applyEstimates(rows: Row[], sent: { key: string; version: number
   return rows.map((row) => {
     const hit = byKey.get(row.key);
     if (!hit || hit.version !== row.version || row.kcalOverride) return row;
-    return { ...row, ...hit.estimate };
+    return { ...row, ...hit.estimate, confirm: hit.estimate.confirm ?? null, notFound: hit.estimate.kcal === null && !hit.estimate.confirm };
   });
 }
 
@@ -112,7 +151,7 @@ export function readyToSave(rows: Row[]): boolean {
 export function toSavedItems(rows: Row[]): MealItem[] {
   return rows
     .filter((r) => r.name.trim() !== "")
-    .map(({ key: _k, version: _v, kcalOverride: _o, confidence: _c, question: _q, ...item }) => ({
+    .map(({ key: _k, version: _v, kcalOverride: _o, notFound: _n, confirm: _f, confidence: _c, question: _q, ...item }) => ({
       ...item,
       name: item.name.trim(),
     }));

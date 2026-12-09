@@ -1,13 +1,107 @@
 [
-  { "text": "1 cup of water, salad of 5 tomatoes, 3 cucumber, 1 onion, 1 tbsp oil", "total": [250, 400] },
-  { "text": "כוס מים, סלט של 5 עגבניות, 3 מלפפונים, בצל ו-1 כף שמן זית", "total": [250, 400] },
-  { "text": "1 tbsp olive oil", "total": [110, 130] },
-  { "text": "2 tbsp olive oil", "total": [220, 260] },
-  { "text": "omelette of 2 eggs, 2 slices of whole wheat bread", "total": [280, 450] },
-  { "text": "schnitzel with a cup of rice", "total": [450, 850] },
-  { "text": "coffee with milk and 1 tsp sugar", "total": [30, 110] },
-  { "text": "צלחת חומוס עם 2 פיתות", "total": [600, 1100] },
-  { "text": "banana and 2 tbsp peanut butter", "total": [250, 330] },
-  { "text": "100 g cooked pasta", "total": [120, 180] },
-  { "text": "2 כוסות מים", "total": [0, 0] }
+  {
+    "text": "1 cup of water, salad of 5 tomatoes, 3 cucumber, 1 onion, 1 tbsp oil",
+    "total": [
+      250,
+      400
+    ]
+  },
+  {
+    "text": "כוס מים, סלט של 5 עגבניות, 3 מלפפונים, בצל ו-1 כף שמן זית",
+    "total": [
+      250,
+      400
+    ]
+  },
+  {
+    "text": "1 tbsp olive oil",
+    "total": [
+      110,
+      130
+    ]
+  },
+  {
+    "text": "2 tbsp olive oil",
+    "total": [
+      220,
+      260
+    ]
+  },
+  {
+    "text": "omelette of 2 eggs, 2 slices of whole wheat bread",
+    "total": [
+      280,
+      450
+    ]
+  },
+  {
+    "text": "schnitzel with a cup of rice",
+    "total": [
+      450,
+      850
+    ]
+  },
+  {
+    "text": "coffee with milk and 1 tsp sugar",
+    "total": [
+      30,
+      110
+    ]
+  },
+  {
+    "text": "צלחת חומוס עם 2 פיתות",
+    "total": [
+      600,
+      1100
+    ]
+  },
+  {
+    "text": "banana and 2 tbsp peanut butter",
+    "total": [
+      250,
+      330
+    ]
+  },
+  {
+    "text": "100 g cooked pasta",
+    "total": [
+      120,
+      180
+    ]
+  },
+  {
+    "text": "2 כוסות מים",
+    "total": [
+      0,
+      0
+    ]
+  },
+  {
+    "text": "2 slices of pizza",
+    "total": [
+      450,
+      750
+    ]
+  },
+  {
+    "text": "קערת אורז עם עדשים",
+    "total": [
+      250,
+      550
+    ]
+  },
+  {
+    "text": "cottage cheese 5% 250g container",
+    "total": [
+      220,
+      260
+    ]
+  },
+  {
+    "text": "apple and a handful of almonds",
+    "total": [
+      200,
+      330
+    ]
+  }
 ]

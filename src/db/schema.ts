@@ -2,6 +2,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   real,
   serial,
@@ -30,6 +31,9 @@ export const meals = pgTable("meals", {
   rawText: text("raw_text").notNull(),
   status: text("status").notNull().default("saved"),
   totalKcal: integer("total_kcal").notNull().default(0),
+  totalProtein: real("total_protein"),
+  totalCarbs: real("total_carbs"),
+  totalFat: real("total_fat"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("meals_user_day_idx").on(t.userId, t.localDate)]);
 
@@ -48,6 +52,12 @@ export const mealItems = pgTable("meal_items", {
   partOf: text("part_of"),
   gramsEstimate: real("grams_estimate"),
   kcal: integer("kcal").notNull().default(0),
+  proteinG: real("protein_g"),
+  carbsG: real("carbs_g"),
+  fatG: real("fat_g"),
+  /** The database entries the numbers came from: [{ source: "usda" | "moh", id, name }]. */
+  foodRefs: jsonb("food_refs"),
   basis: text("basis"),
   source: text("source").notNull().default("llm"),
 }, (t) => [index("meal_items_meal_idx").on(t.mealId)]);
+

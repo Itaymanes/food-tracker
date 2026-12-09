@@ -23,6 +23,10 @@ export function zeroEstimate(item: EstimateItem): Estimate {
   return {
     gramsEstimate: perUnit ? Math.round(qty * perUnit) : null,
     kcal: 0,
+    proteinG: 0,
+    carbsG: 0,
+    fatG: 0,
     basis: "0 kcal",
+    foodRefs: [],
   };
 }

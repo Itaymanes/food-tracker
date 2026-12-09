@@ -15,6 +15,13 @@
       "when": 1796796957757,
       "tag": "0001_meal_item_part_of",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796799268221,
+      "tag": "0002_macros",
+      "breakpoints": true
     }
   ]
 }

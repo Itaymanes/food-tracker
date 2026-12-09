@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Every page in this app is personal and rendered per request,
   // so Cache Components is left off on purpose.
+  // The nutrition tables are read from disk at runtime by the estimate route.
+  outputFileTracingIncludes: {
+    "/api/meals/estimate": ["./data/foods.tsv.gz"],
+  },
   turbopack: {
     rules: {
       "*.css": {

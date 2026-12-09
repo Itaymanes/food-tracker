@@ -110,7 +110,16 @@ Rules in the prompt:
 - Use reasonable defaults (medium size, raw), but put a **question** on any assumption that changes calories a lot: oil type and amount, fried vs fresh, portion size, sugar in drinks.
 - At most about 3 questions per meal, so the user is not overloaded.
 
-### Step B – Estimate calories
+### Step B – Nutrition from official databases (replaces the LLM estimate)
+_Changed 2026-12-09:_ the LLM no longer produces calorie numbers. It converts each item to grams and
+picks the matching entries in two databases bundled with the app: USDA FoodData Central and the
+Israeli Ministry of Health table. The app computes kcal, protein, carbs and fat from those entries
+(average of both when both match). An imperfect match is accepted, but when what the user wrote can
+mean foods ≥ 50 kcal apart for that item's amount (the two databases matched different foods, or the
+model is unsure), the user is asked what they meant.
+See README "Where the numbers come from".
+
+### Step B (original) – Estimate calories
 Input: the confirmed or edited items from step A.
 Output, per item: `grams_estimate`, `kcal`, `basis` (a short explanation, e.g. "1 tbsp olive oil ≈ 13.5 g ≈ 119 kcal"). Later also protein/carbs/fat.
 - Step B starts as soon as step A returns, even before the user answers. Answering a question or editing an item recalculates **only the items that changed**.

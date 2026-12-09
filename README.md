@@ -3,9 +3,11 @@
 Log what you eat in free text (Hebrew or English); see your calories per day.
 An installable web app (PWA) for Android. See [`docs/SPEC.md`](docs/SPEC.md) and [`docs/issues/`](docs/issues/).
 
-**Status:** issues 01–04 done. Meals are split into ingredients by OpenAI (`gpt-5.4-mini`,
-Hebrew or English). The list shows at once; calories per item fill in a second or two later
-(tap an item to edit it, or to see how its calories were worked out). Without `OPENAI_API_KEY` the app falls back to a
+**Status:** issues 01–04 done, plus nutrition from official databases. Meals are split into ingredients by OpenAI (`gpt-5.4-mini`,
+Hebrew or English). The list shows at once; calories, protein, carbs and fat fill in a few
+seconds later. The numbers come from two official databases, never from the model: USDA
+FoodData Central and the Israeli Ministry of Health nutrition database (see below). Tap an item
+to edit it or to see where its numbers came from. Without `OPENAI_API_KEY` the app falls back to a
 simple comma splitter and placeholder calories (100 kcal per item, water = 0).
 
 ## Stack
@@ -37,6 +39,23 @@ npm run dev
 ```
 Neon Auth allows `localhost` by default, so Google sign-in works locally too.
 
+## Where the numbers come from
+`data/foods.tsv.gz` (12,676 foods, per 100 g: kcal, protein, carbs, fat, fiber) is built by
+`scripts/build-foods.py` from:
+- **USDA FoodData Central**: SR Legacy (2018-04) and Foundation Foods (2026-10), public domain.
+- **Israeli Ministry of Health nutrition database** ("Tzameret", data.gov.il), with Hebrew names.
+
+For each item, OpenAI converts the amount to grams and picks the matching entry in each database
+from a list of candidates found by name search (it can only choose ids from that list). The app
+computes the numbers; when both databases match, it uses their average.
+
+An imperfect match is fine, but a guess that is off by 50 kcal or more for that item (its own
+amount, not the whole meal) is not: then the app asks what you meant. The possible meanings are the
+food each database matched (when they matched different foods, your words fit both) and any
+alternatives the model offers when it isn't sure; options closer than 50 kcal count as one. Your answer sticks to the item, so changing the
+amount afterwards doesn't ask again. A food in neither database is marked "not found"; rename it
+or type its calories.
+
 ## Scripts
 `npm test` (Vitest) · `npm run typecheck` · `npm run lint` · `npm run db:generate` (after schema changes)
 
@@ -44,5 +63,5 @@ Neon Auth allows `localhost` by default, so Google sign-in works locally too.
 (`scripts/fixtures/parse-cases.json`) against the real OpenAI API and checks the results.
 Set `LLM_MODEL_PARSE` to compare models.
 
-`npm run eval:estimate` parses and estimates 11 sample meals (`scripts/fixtures/estimate-cases.json`)
+`npm run eval:estimate` parses and matches 15 sample meals (`scripts/fixtures/estimate-cases.json`)
 and checks each calorie total is in a sensible range. Set `LLM_MODEL_ESTIMATE` to compare models.

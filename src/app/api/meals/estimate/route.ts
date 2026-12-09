@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     const { estimates, source, log } = await estimateItems(parsed.data.items, parsed.data.context);
     if (log)
       console.log(
-        `[estimate] model=${log.model} items=${log.sent}/${parsed.data.items.length} ms=${log.latencyMs} in=${log.inputTokens} out=${log.outputTokens}`,
+        `[estimate] model=${log.model} items=${log.sent}/${parsed.data.items.length} matched=${log.matched} asked=${log.asked} ms=${log.latencyMs} in=${log.inputTokens} out=${log.outputTokens}`,
       );
     return NextResponse.json({ estimates, source });
   } catch (e) {

@@ -12,6 +12,21 @@ export const PREPARATIONS = [
 
 export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
 
+export const FOOD_SOURCES = ["usda", "moh"] as const;
+export const SOURCE_LABELS: Record<(typeof FOOD_SOURCES)[number], string> = {
+  usda: "USDA FoodData Central",
+  moh: "Israeli Ministry of Health",
+};
+
+export const foodRefSchema = z.object({
+  source: z.enum(FOOD_SOURCES),
+  id: z.string().max(40),
+  name: z.string().max(300),
+  /** kcal per 100 g in that database */
+  kcal100: z.number().nonnegative(),
+});
+export type FoodRef = z.infer<typeof foodRefSchema>;
+
 export const mealItemSchema = z.object({
   name: z.string().trim().min(1).max(200),
   nameEn: z.string().max(200).nullable().optional(),
@@ -23,6 +38,16 @@ export const mealItemSchema = z.object({
   /** null while the calorie estimate (step B) is still running. */
   kcal: z.number().int().nonnegative().max(20000).nullable(),
   basis: z.string().max(500).nullable().optional(),
+  /** Search terms for the nutrition databases, written by the parser (USDA style / MoH style). */
+  lookupEn: z.string().max(200).nullable().optional(),
+  lookupHe: z.string().max(200).nullable().optional(),
+  proteinG: z.number().nonnegative().max(10000).nullable().optional(),
+  carbsG: z.number().nonnegative().max(10000).nullable().optional(),
+  fatG: z.number().nonnegative().max(10000).nullable().optional(),
+  /** Database entries the user chose for this item ("usda:123"); kept when the amount changes. */
+  foodIds: z.array(z.string().max(40)).max(4).nullable().optional(),
+  /** The database entries the numbers came from. */
+  foodRefs: z.array(foodRefSchema).max(4).nullable().optional(),
   /** llm: as estimated; user_edit: the user changed the item or set its calories. */
   source: z.enum(["llm", "user_edit"]).optional(),
   /** Dish the item belongs to, e.g. "salad". */
@@ -61,6 +86,9 @@ export const estimateItemSchema = mealItemSchema.pick({
   unit: true,
   preparation: true,
   partOf: true,
+  lookupEn: true,
+  lookupHe: true,
+  foodIds: true,
 });
 export type EstimateItem = z.infer<typeof estimateItemSchema>;
 
@@ -70,7 +98,47 @@ export const estimateRequestSchema = z.object({
   context: z.array(z.string().max(300)).max(50).optional(),
 });
 
-export type Estimate = { gramsEstimate: number | null; kcal: number; basis: string };
+/**
+ * Step B result for one item. kcal is null when neither database has the food;
+ * the user then renames the item or types the calories.
+ */
+export type Estimate = {
+  gramsEstimate: number | null;
+  kcal: number | null;
+  proteinG: number | null;
+  carbsG: number | null;
+  fatG: number | null;
+  basis: string;
+  foodRefs: FoodRef[];
+  /** Set when the user should confirm which food this is (see estimate/confirm.ts). */
+  confirm?: Confirm | null;
+};
+
+/** One answer to a confirmation question, with the numbers for this item's amount. */
+export type ConfirmOption = {
+  label: string;
+  kcal: number;
+  proteinG: number | null;
+  carbsG: number | null;
+  fatG: number | null;
+  basis: string;
+  foodRefs: FoodRef[];
+};
+
+export type Confirm = {
+  /** What the user wrote can mean foods 50+ kcal apart for this item. */
+  reason: "ambiguous";
+  question: string;
+  options: ConfirmOption[];
+};
+
+export type Macros = { protein: number; carbs: number; fat: number };
+
+/** Sum of protein, carbs and fat in grams, rounded to whole grams. */
+export function totalMacros(items: Pick<MealItem, "proteinG" | "carbsG" | "fatG">[]): Macros {
+  const sum = (k: "proteinG" | "carbsG" | "fatG") => Math.round(items.reduce((s, i) => s + (i[k] ?? 0), 0));
+  return { protein: sum("proteinG"), carbs: sum("carbsG"), fat: sum("fatG") };
+}
 
 /** Sum of the known calories; items still being estimated count as 0. */
 export function totalKcal(items: Pick<MealItem, "kcal">[]): number {

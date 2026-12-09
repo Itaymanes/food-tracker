@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { applyEstimates, editRow, emptyRow, needsEstimate, overrideKcal, readyToSave, toRows, toSavedItems } from "./rows";
+import { applyEstimates, chooseOption, editRow, emptyRow, needsEstimate, overrideKcal, readyToSave, toRows, toSavedItems } from "./rows";
 
 const [oil] = toRows([{ name: "oil", quantity: 1, unit: "tbsp", variant: "sunflower oil", kcal: null, question: { text: "Which oil?", options: ["olive", "sunflower"] } }]);
-const estimated = applyEstimates([oil], [{ key: oil.key, version: 0 }], [{ gramsEstimate: 13.5, kcal: 119, basis: "1 tbsp ≈ 13.5 g" }])[0];
+const estimated = applyEstimates([oil], [{ key: oil.key, version: 0 }], [{ gramsEstimate: 13.5, kcal: 119, proteinG: 0, carbsG: 0, fatG: 13.5, basis: "1 tbsp ≈ 13.5 g", foodRefs: [] }])[0];
 
 describe("rows", () => {
   it("fills in an estimate for the version that was sent", () => {
@@ -13,6 +13,12 @@ describe("rows", () => {
     const edited = editRow(estimated, { quantity: 2 });
     expect(edited).toMatchObject({ quantity: 2, kcal: null, source: "user_edit", version: 1, question: null });
     expect(needsEstimate(edited)).toBe(true);
+  });
+
+  it("keeps the search terms for amount changes and drops them for a new food", () => {
+    const [r] = toRows([{ name: "milk", lookupEn: "Milk, whole", lookupHe: "חלב", kcal: null }]);
+    expect(editRow(r, { quantity: 2 }).lookupEn).toBe("Milk, whole");
+    expect(editRow(r, { variant: "oat milk" }).lookupEn).toBeNull();
   });
 
   it("an edit to the same value changes nothing", () => {
@@ -29,7 +35,7 @@ describe("rows", () => {
 
   it("ignores a late estimate for an older version of the row", () => {
     const edited = editRow(estimated, { variant: "olive oil" });
-    const late = applyEstimates([edited], [{ key: oil.key, version: 0 }], [{ gramsEstimate: 13.5, kcal: 119, basis: "" }]);
+    const late = applyEstimates([edited], [{ key: oil.key, version: 0 }], [{ gramsEstimate: 13.5, kcal: 119, proteinG: 0, carbsG: 0, fatG: 13.5, basis: "", foodRefs: [] }]);
     expect(late[0].kcal).toBeNull();
   });
 
@@ -39,6 +45,31 @@ describe("rows", () => {
     expect(needsEstimate(manual)).toBe(false);
     const back = overrideKcal(manual, null);
     expect(needsEstimate(back)).toBe(true);
+  });
+
+  it("a food that isn't in the databases waits for the user", () => {
+    const [r] = toRows([{ name: "mystery stew", kcal: null }]);
+    const nf = applyEstimates([r], [{ key: r.key, version: 0 }], [{ gramsEstimate: 300, kcal: null, proteinG: null, carbsG: null, fatG: null, basis: "", foodRefs: [] }])[0];
+    expect(nf.notFound).toBe(true);
+    expect(needsEstimate(nf)).toBe(false);
+    expect(readyToSave([nf])).toBe(false);
+    expect(needsEstimate(editRow(nf, { name: "beef stew" }))).toBe(true);
+    expect(readyToSave([overrideKcal(nf, 400)])).toBe(true);
+  });
+
+  it("answering a question uses that option and keeps its food when the amount changes", () => {
+    const [r] = toRows([{ name: "hummus", quantity: 1, unit: "plate", kcal: null }]);
+    const ref = (id: string, kcal100: number) => ({ source: "moh" as const, id, name: id, kcal100 });
+    const opt = (id: string, kcal: number) => ({ label: id, kcal, proteinG: 1, carbsG: 1, fatG: 1, basis: "", foodRefs: [ref(id, kcal / 2)] });
+    const asked = applyEstimates([r], [{ key: r.key, version: 0 }], [
+      { gramsEstimate: 200, kcal: 446, proteinG: 1, carbsG: 1, fatG: 1, basis: "", foodRefs: [], confirm: { reason: "ambiguous", question: "?", options: [opt("moh:a", 354), opt("moh:b", 538)] } },
+    ])[0];
+    expect(asked.confirm?.options).toHaveLength(2);
+    const chosen = chooseOption(asked, 1);
+    expect(chosen).toMatchObject({ kcal: 538, foodIds: ["moh:b"], confirm: null });
+    const more = editRow(chosen, { quantity: 2 });
+    expect(more.foodIds).toEqual(["moh:b"]);
+    expect(editRow(chosen, { name: "falafel" }).foodIds).toBeNull();
   });
 
   it("saves only named rows, and waits for their calories", () => {

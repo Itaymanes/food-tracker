@@ -17,7 +17,7 @@ export const PARSE_SCHEMA = {
         type: "object",
         additionalProperties: false,
         required: [
-          "name", "name_en", "quantity", "unit", "preparation", "variant", "part_of", "confidence", "question",
+          "name", "name_en", "quantity", "unit", "preparation", "variant", "part_of", "lookup_en", "lookup_he", "confidence", "question",
         ],
         properties: {
           name: { type: "string", description: "Ingredient name in the language of the input" },
@@ -27,6 +27,8 @@ export const PARSE_SCHEMA = {
           preparation: { type: "string", enum: [...PREPARATIONS] },
           variant: { ...nullable("string"), description: "Kind or type, e.g. olive oil, cherry tomato, whole milk" },
           part_of: { ...nullable("string"), description: "Dish this ingredient belongs to, in the input's language" },
+          lookup_en: { type: "string", description: "USDA-style food name: main food first, then kind and state" },
+          lookup_he: { type: "string", description: "Hebrew food name as in the Israeli Ministry of Health table" },
           confidence: { type: "number", description: "0..1, how sure you are about this item as written" },
           question: {
             anyOf: [
@@ -59,6 +61,8 @@ const responseSchema = z.object({
       preparation: z.enum(PREPARATIONS),
       variant: z.string().nullable(),
       part_of: z.string().nullable(),
+      lookup_en: z.string(),
+      lookup_he: z.string(),
       confidence: z.number(),
       question: z.object({ text: z.string(), options: z.array(z.string()) }).nullable(),
     }),
@@ -81,6 +85,8 @@ Rules:
 - Ask a question only when the answer changes calories a lot: type of oil or fat, fried or not, amount when none is given for a calorie-dense item (oil, butter, tahini, hummus, rice, pasta, meat), sugar in a drink, type of milk. At most 3 questions per meal, and never the same question on two items (ask it on the item it is about, e.g. on the milk, not on the coffee). Give 2-4 short options, most likely first. No question for water, plain vegetables or fruit, or anything already specified.
 - When you ask, still fill the fields with the most likely answer.
 - confidence: 0.9 or more when written clearly; lower when you guessed the amount, kind or preparation.
+- lookup_en: how the food as eaten is named in the USDA database: main food first, then kind and state, comma-separated. Examples: "Tomatoes, red, raw", "Oil, olive", "Milk, whole, 3.25%", "Egg, whole, fried", "Chicken, breast, breaded, fried", "Bread, pita, white", "Rice, white, cooked", "Hummus".
+- lookup_he: the same food as named in the Israeli Ministry of Health table, in Hebrew. Examples: "עגבניה טריה", "שמן זית", "חלב פרה 3% שומן", "ביצה מטוגנת", "שניצל עוף", "פיתה", "אורז לבן מבושל", "סלט חומוס". Use the most likely kind (regular milk, white pita) when none is given.
 - notes: one short sentence about important assumptions (e.g. medium-size tomatoes), or null.`;
 
 export type ParseResult = {
@@ -128,6 +134,8 @@ export function toMealItems(items: z.infer<typeof responseSchema>["items"]): Mea
     preparation: i.preparation,
     variant: i.variant,
     partOf: i.part_of,
+    lookupEn: i.lookup_en.trim() || null,
+    lookupHe: i.lookup_he.trim() || null,
     confidence: Math.min(1, Math.max(0, i.confidence)),
     question: i.question && i.question.text.trim() ? { text: i.question.text, options: i.question.options.slice(0, 8) } : null,
     kcal: null,

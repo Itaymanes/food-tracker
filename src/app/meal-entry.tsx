@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MEAL_TYPES, totalKcal, type Estimate, type MealItem } from "@/lib/meal";
+import { MEAL_TYPES, totalKcal, totalMacros, type Estimate, type MealItem } from "@/lib/meal";
 import {
   applyEstimates,
+  chooseOption,
   contextLine,
   editRow,
   emptyRow,
@@ -196,6 +197,7 @@ export function MealEntry() {
             onEdit={(key, patch) => update(key, (r) => editRow(r, patch))}
             onKcal={(key, kcal) => update(key, (r) => overrideKcal(r, kcal))}
             onDelete={(key) => commit(rowsRef.current.filter((r) => r.key !== key))}
+            onChoose={(key, i) => commit(rowsRef.current.map((r) => (r.key === key ? chooseOption(r, i) : r)))}
           />
           <button
             type="button"
@@ -217,12 +219,27 @@ export function MealEntry() {
               </button>
             </div>
           )}
+          {rows.some((r) => r.confirm) && (
+            <p className="text-sm text-amber-800 dark:text-amber-300">
+              Items marked ≈ use a middle value until you say what you meant. You can still save.
+            </p>
+          )}
+          {rows.some((r) => r.notFound) && (
+            <p className="text-sm text-red-700">
+              Some items aren&apos;t in the nutrition databases. Rename them or type their calories to save.
+            </p>
+          )}
           <div className="flex items-center justify-between font-medium">
             <span>Total</span>
             <span data-testid="meal-total">
               {ready ? `${totalKcal(rows)} kcal` : inFlight > 0 || rows.some(needsEstimate) ? "calculating…" : "—"}
             </span>
           </div>
+          {ready && (
+            <p className="-mt-2 text-end text-xs text-neutral-500" data-testid="meal-macros">
+              {(({ protein, carbs, fat }) => `Protein ${protein} g · Carbs ${carbs} g · Fat ${fat} g`)(totalMacros(rows))}
+            </p>
+          )}
           <select
             aria-label="Meal type (optional)"
             value={mealType}
@@ -263,6 +280,7 @@ function ItemList({
   onEdit,
   onKcal,
   onDelete,
+  onChoose,
 }: {
   rows: Row[];
   openKey: string | null;
@@ -270,6 +288,7 @@ function ItemList({
   onEdit: (key: string, patch: RowPatch) => void;
   onKcal: (key: string, kcal: number | null) => void;
   onDelete: (key: string) => void;
+  onChoose: (key: string, index: number) => void;
 }) {
   const groups: { dish: string | null; rows: Row[] }[] = [];
   for (const row of rows) {
@@ -297,6 +316,7 @@ function ItemList({
                 onEdit={(patch) => onEdit(row.key, patch)}
                 onKcal={(kcal) => onKcal(row.key, kcal)}
                 onDelete={() => onDelete(row.key)}
+                onChoose={(i) => onChoose(row.key, i)}
               />
             ))}
           </ul>

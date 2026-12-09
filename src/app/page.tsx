@@ -20,6 +20,9 @@ export default async function Home() {
           <p className="text-4xl font-semibold" data-testid="day-total">
             {day.totalKcal.toLocaleString()} <span className="text-lg font-normal">kcal</span>
           </p>
+          <p className="text-sm text-neutral-500" data-testid="day-macros">
+            Protein {day.macros.protein} g · Carbs {day.macros.carbs} g · Fat {day.macros.fat} g
+          </p>
         </div>
         <SignOutButton />
       </header>
@@ -44,6 +47,11 @@ export default async function Home() {
               <p dir="auto" className="mt-1 line-clamp-2">
                 {m.rawText}
               </p>
+              {m.totalProtein !== null && (
+                <p className="mt-1 text-xs text-neutral-400">
+                  P {Math.round(m.totalProtein)} g · C {Math.round(m.totalCarbs ?? 0)} g · F {Math.round(m.totalFat ?? 0)} g
+                </p>
+              )}
             </li>
           ))}
         </ul>

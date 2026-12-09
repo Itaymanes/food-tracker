@@ -17,13 +17,17 @@ for (const c of cases) {
     const parsed = await llmParse(c.text);
     const { estimates, log } = await estimateItems(parsed.items);
     if (log) latencies.push(log.latencyMs);
-    const total = estimates.reduce((s, e) => s + e.kcal, 0);
-    const ok = total >= c.total[0] && total <= c.total[1];
+    const total = estimates.reduce((s, e) => s + (e.kcal ?? 0), 0);
+    const unmatched = estimates.filter((e) => e.kcal === null).length;
+    const ok = total >= c.total[0] && total <= c.total[1] && unmatched === 0;
     if (!ok) failed++;
-    console.log(`${ok ? "ok  " : "FAIL"} ${String(total).padStart(4)} kcal (want ${c.total[0]}-${c.total[1]}) ${log ? log.latencyMs + "ms" : "no LLM"}  ${c.text}`);
-    parsed.items.forEach((item, i) =>
-      console.log(`      ${String(estimates[i].kcal).padStart(4)}  ${item.quantity ?? ""} ${item.unit ?? ""} ${item.name} — ${estimates[i].basis}`),
-    );
+    console.log(`${ok ? "ok  " : "FAIL"} ${String(total).padStart(4)} kcal (want ${c.total[0]}-${c.total[1]})${unmatched ? ` ${unmatched} not found` : ""} ${log ? log.latencyMs + "ms" : "no LLM"}  ${c.text}`);
+    parsed.items.forEach((item, i) => {
+      const e = estimates[i];
+      const refs = e.foodRefs.map((r) => `${r.source}:${r.name}(${Math.round(r.kcal100)})`).join(" + ") || "—";
+      console.log(`      ${String(e.kcal ?? "?").padStart(4)}  ${item.quantity ?? ""} ${item.unit ?? ""} ${item.name}  ${e.gramsEstimate}g  P${e.proteinG ?? "?"} C${e.carbsG ?? "?"} F${e.fatG ?? "?"}  ${refs}`);
+      if (e.confirm) console.log(`            ? ${e.confirm.reason}: ${e.confirm.options.map((o) => `${o.label} ${o.kcal}`).join(" / ")}`);
+    });
   } catch (e) {
     failed++;
     console.log(`FAIL ${c.text}: ${e}`);

@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { mealItems, meals, users } from "@/db/schema";
 import { localDate } from "@/lib/dates";
-import { totalKcal, type SaveMealInput } from "@/lib/meal";
+import { totalKcal, totalMacros, type SaveMealInput } from "@/lib/meal";
 
 export async function getOrCreateUser(email: string, name?: string | null) {
   const [user] = await getDb()
@@ -17,6 +17,7 @@ export async function getOrCreateUser(email: string, name?: string | null) {
 export async function saveMeal(email: string, input: SaveMealInput, now = new Date()) {
   const user = await getOrCreateUser(email);
   const total = totalKcal(input.items);
+  const macros = totalMacros(input.items);
   return getDb().transaction(async (tx) => {
     const [meal] = await tx
       .insert(meals)
@@ -27,6 +28,9 @@ export async function saveMeal(email: string, input: SaveMealInput, now = new Da
         mealType: input.mealType ?? null,
         rawText: input.rawText,
         totalKcal: total,
+        totalProtein: macros.protein,
+        totalCarbs: macros.carbs,
+        totalFat: macros.fat,
       })
       .returning();
     await tx.insert(mealItems).values(
@@ -42,6 +46,10 @@ export async function saveMeal(email: string, input: SaveMealInput, now = new Da
         partOf: item.partOf ?? null,
         gramsEstimate: item.gramsEstimate ?? null,
         kcal: item.kcal,
+        proteinG: item.proteinG ?? null,
+        carbsG: item.carbsG ?? null,
+        fatG: item.fatG ?? null,
+        foodRefs: item.foodRefs ?? null,
         basis: item.basis ?? null,
         source: item.source ?? "llm",
       })),
@@ -71,6 +79,12 @@ export async function getDay(email: string, date?: string) {
     date: day,
     timeZone: user.timeZone,
     totalKcal: rows.reduce((s, m) => s + m.totalKcal, 0),
+    // Meals saved before macros existed count as 0.
+    macros: {
+      protein: Math.round(rows.reduce((s, m) => s + (m.totalProtein ?? 0), 0)),
+      carbs: Math.round(rows.reduce((s, m) => s + (m.totalCarbs ?? 0), 0)),
+      fat: Math.round(rows.reduce((s, m) => s + (m.totalFat ?? 0), 0)),
+    },
     meals: rows.map((m) => ({ ...m, items: byMeal.get(m.id) ?? [] })),
   };
 }
