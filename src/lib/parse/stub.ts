@@ -2,8 +2,8 @@ import type { MealItem } from "@/lib/meal";
 
 /**
  * Placeholder for the LLM parser (issue 02). Splits on commas, newlines,
- * " and " / " ו" and reads a leading number + unit. Every item is 100 kcal,
- * except water (0). Good enough to prove the pipeline end to end.
+ * " and " / " ו" and reads a leading number + unit. Used when there is no
+ * OpenAI key (local dev, tests). Calories come from the estimate step.
  */
 const UNITS = [
   "cups", "cup", "tbsp", "tsp", "g", "gr", "grams", "ml", "slices", "slice", "pieces", "piece",
@@ -11,7 +11,7 @@ const UNITS = [
 ];
 const WATER = /^(water|מים)$/i;
 
-/** 0 for water, 100 for anything else. Used until real calorie estimates exist (issue 03). */
+/** 0 for water, 100 for anything else. The estimate step uses it when there is no OpenAI key. */
 export function placeholderKcal(name: string): number {
   return WATER.test(name.trim()) ? 0 : 100;
 }
@@ -44,8 +44,7 @@ export function stubParse(text: string): MealItem[] {
         quantity: quantity ?? 1,
         unit,
         preparation: "unknown" as const,
-        kcal: placeholderKcal(name),
-        basis: "stub estimate (no LLM yet)",
+        kcal: null,
       };
     });
 }

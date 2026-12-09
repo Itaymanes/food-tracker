@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
-    "eval:parse": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/eval-parse.mts"
+    "eval:parse": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/eval-parse.mts",
+    "eval:estimate": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/eval-estimate.mts"
   },
   "dependencies": {
     "@neon/auth": "^0.8.2",

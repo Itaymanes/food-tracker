@@ -2,7 +2,6 @@ import "server-only";
 import { z } from "zod";
 import { chatJson, LlmError } from "@/lib/llm/openai";
 import { PREPARATIONS, type MealItem } from "@/lib/meal";
-import { placeholderKcal } from "./stub";
 
 const nullable = (type: string | string[]) => ({ type: [...([] as string[]).concat(type), "null"] });
 
@@ -119,7 +118,7 @@ export async function llmParse(text: string): Promise<ParseResult> {
   return { ...res, items: toMealItems(parsed.data.items), notes: parsed.data.notes };
 }
 
-/** Maps the model's snake_case items to MealItem. kcal is a placeholder until issue 03. */
+/** Maps the model's snake_case items to MealItem. Calories come later, from the estimate step. */
 export function toMealItems(items: z.infer<typeof responseSchema>["items"]): MealItem[] {
   return items.map((i) => ({
     name: i.name.trim(),
@@ -131,7 +130,7 @@ export function toMealItems(items: z.infer<typeof responseSchema>["items"]): Mea
     partOf: i.part_of,
     confidence: Math.min(1, Math.max(0, i.confidence)),
     question: i.question && i.question.text.trim() ? { text: i.question.text, options: i.question.options.slice(0, 8) } : null,
-    kcal: placeholderKcal(i.name_en || i.name),
-    basis: "placeholder: calories come in the next update",
+    kcal: null,
+    basis: null,
   }));
 }

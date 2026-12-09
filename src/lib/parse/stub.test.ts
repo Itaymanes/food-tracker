@@ -12,8 +12,8 @@ describe("stubParse", () => {
       [1, null, "onion"],
       [1, "tbsp", "oil"],
     ]);
-    expect(items[0].kcal).toBe(0);
-    expect(totalKcal(items)).toBe(400);
+    expect(items.every((i) => i.kcal === null)).toBe(true);
+    expect(totalKcal(items)).toBe(0);
   });
   it("handles Hebrew input", () => {
     const items = stubParse("כוס מים, 3 מלפפונים, כף שמן");
@@ -22,7 +22,6 @@ describe("stubParse", () => {
       [null, "מלפפונים"],
       ["כף", "שמן"],
     ]);
-    expect(items[0].kcal).toBe(0);
   });
   it("ignores empty parts", () => {
     expect(stubParse(" , ,apple,\n")).toHaveLength(1);

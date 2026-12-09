@@ -3,9 +3,10 @@
 Log what you eat in free text (Hebrew or English); see your calories per day.
 An installable web app (PWA) for Android. See [`docs/SPEC.md`](docs/SPEC.md) and [`docs/issues/`](docs/issues/).
 
-**Status:** issues 01–02 done. Meals are split into ingredients by OpenAI (`gpt-5.4-mini`,
-Hebrew or English). Calories are still a placeholder (100 kcal per item, water = 0) until issue 03.
-Without `OPENAI_API_KEY` the app falls back to a simple comma splitter.
+**Status:** issues 01–03 done. Meals are split into ingredients by OpenAI (`gpt-5.4-mini`,
+Hebrew or English). The list shows at once; calories per item fill in a second or two later
+(tap an item to see how it was worked out). Without `OPENAI_API_KEY` the app falls back to a
+simple comma splitter and placeholder calories (100 kcal per item, water = 0).
 
 ## Stack
 Next.js 16 (App Router, TypeScript, Tailwind) · Neon Auth (Google sign-in) + email allowlist ·
@@ -42,3 +43,6 @@ Neon Auth allows `localhost` by default, so Google sign-in works locally too.
 `npm run eval:parse` runs the parser on 12 Hebrew/English sample meals
 (`scripts/fixtures/parse-cases.json`) against the real OpenAI API and checks the results.
 Set `LLM_MODEL_PARSE` to compare models.
+
+`npm run eval:estimate` parses and estimates 11 sample meals (`scripts/fixtures/estimate-cases.json`)
+and checks each calorie total is in a sensible range. Set `LLM_MODEL_ESTIMATE` to compare models.
