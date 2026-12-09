@@ -25,9 +25,6 @@ export function DaySummary({
 
   return (
     <section className="rounded-3xl bg-gradient-to-br from-emerald-500 to-green-700 p-5 text-white shadow-lg shadow-green-700/20">
-      <h1 className="mb-4 text-2xl font-semibold" dir="auto" data-testid="greeting">
-        Hello{name ? ` ${name}` : ""}
-      </h1>
       <div className="flex items-center gap-5">
         <div className="relative h-28 w-28 shrink-0">
           <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
@@ -54,6 +51,9 @@ export function DaySummary({
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="mb-2 text-2xl font-semibold" dir="auto" data-testid="greeting">
+            Hello{name ? ` ${name}` : ""}
+          </h1>
           {target ? (
             <>
               <p className="text-lg font-semibold leading-tight" data-testid="day-left">
