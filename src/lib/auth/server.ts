@@ -19,8 +19,18 @@ export function getAuth(): NeonAuth {
   return instance;
 }
 
+/**
+ * Local testing only: under `next dev`, DEV_AUTH_EMAIL acts as the signed-in user.
+ * Never active in a production build (NODE_ENV is "production" there).
+ */
+export function devAuthEmail(): string | null {
+  return process.env.NODE_ENV === "development" ? (process.env.DEV_AUTH_EMAIL ?? null) : null;
+}
+
 /** The signed-in email, if it is on ALLOWED_EMAILS; otherwise null. */
 export async function requireEmail(): Promise<string | null> {
+  const dev = devAuthEmail();
+  if (dev) return isEmailAllowed(dev) ? dev.toLowerCase() : null;
   const { data: session } = await getAuth().getSession();
   const email = session?.user?.email;
   return isEmailAllowed(email) ? email!.toLowerCase() : null;
@@ -28,6 +38,7 @@ export async function requireEmail(): Promise<string | null> {
 
 /** Whether someone is signed in at all (allowed or not). */
 export async function isSignedIn(): Promise<boolean> {
+  if (devAuthEmail()) return true;
   const { data: session } = await getAuth().getSession();
   return Boolean(session?.user);
 }

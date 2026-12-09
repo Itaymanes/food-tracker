@@ -13,6 +13,7 @@ export function MealEntry() {
   const [mealType, setMealType] = useState<string>("");
   const [stage, setStage] = useState<Stage>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<string | null>(null);
 
   async function analyze() {
     setError(null);
@@ -23,12 +24,13 @@ export function MealEntry() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
-      if (!res.ok) throw new Error();
-      const data = (await res.json()) as { items: MealItem[] };
+      const data = (await res.json().catch(() => ({}))) as { items?: MealItem[]; notes?: string | null; error?: string };
+      if (!res.ok || !data.items) throw new Error(data.error);
       setItems(data.items);
+      setNotes(data.notes ?? null);
       setStage("review");
-    } catch {
-      setError("Couldn't analyze the meal. Try again.");
+    } catch (e) {
+      setError((e instanceof Error && e.message) || "Couldn't analyze the meal. Try again.");
       setStage("idle");
     }
   }
@@ -45,6 +47,7 @@ export function MealEntry() {
       if (!res.ok) throw new Error();
       setText("");
       setItems([]);
+      setNotes(null);
       setMealType("");
       setStage("idle");
       router.refresh();
@@ -85,16 +88,12 @@ export function MealEntry() {
 
       {(stage === "review" || stage === "saving") && (
         <>
-          <ul className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800" data-testid="parsed-items">
-            {items.map((item, i) => (
-              <li key={i} className="flex items-center justify-between gap-3 py-2">
-                <span dir="auto">
-                  {item.quantity ?? ""} {item.unit ?? ""} {item.name}
-                </span>
-                <span className="shrink-0 text-neutral-500">{item.kcal} kcal</span>
-              </li>
-            ))}
-          </ul>
+          <ParsedItems items={items} />
+          {notes && (
+            <p dir="auto" className="text-sm text-neutral-500">
+              {notes}
+            </p>
+          )}
           <div className="flex items-center justify-between font-medium">
             <span>Total</span>
             <span>{totalKcal(items)} kcal</span>
@@ -128,5 +127,66 @@ export function MealEntry() {
         </p>
       )}
     </section>
+  );
+}
+
+const PREP_LABELS: Record<string, string> = {
+  fried: "fried",
+  deep_fried: "deep-fried",
+  cooked: "cooked",
+  baked: "baked",
+  grilled: "grilled",
+  unknown: "?",
+};
+
+/** Items grouped by dish (partOf), in the order they first appear. */
+function ParsedItems({ items }: { items: MealItem[] }) {
+  const groups: { dish: string | null; items: MealItem[] }[] = [];
+  for (const item of items) {
+    const dish = item.partOf ?? null;
+    const group = groups.find((g) => g.dish === dish && dish !== null);
+    if (group) group.items.push(item);
+    else groups.push({ dish, items: [item] });
+  }
+  return (
+    <div className="flex flex-col gap-3" data-testid="parsed-items">
+      {groups.map((g, gi) => (
+        <div key={gi} className="flex flex-col">
+          {g.dish && (
+            <p dir="auto" className="text-xs font-medium uppercase tracking-wide text-neutral-400">
+              {g.dish}
+            </p>
+          )}
+          <ul className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800">
+            {g.items.map((item, i) => (
+              <li key={i} className="flex flex-col gap-1 py-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span dir="auto" className="flex flex-wrap items-center gap-x-2">
+                    <span>
+                      {item.quantity ?? ""} {item.unit ?? ""} {item.name}
+                    </span>
+                    {item.variant && <span className="text-sm text-neutral-500">({item.variant})</span>}
+                    {item.preparation && PREP_LABELS[item.preparation] && (
+                      <span className="rounded-full bg-amber-50 px-2 text-xs text-amber-700">
+                        {PREP_LABELS[item.preparation]}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 text-neutral-500">{item.kcal} kcal</span>
+                </div>
+                {item.question && (
+                  <p dir="auto" className="text-sm text-blue-700">
+                    {item.question.text}
+                    {item.question.options.length > 0 && (
+                      <span className="text-neutral-500"> · {item.question.options.join(" / ")}</span>
+                    )}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }

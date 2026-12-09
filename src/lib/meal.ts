@@ -22,6 +22,14 @@ export const mealItemSchema = z.object({
   gramsEstimate: z.number().nonnegative().max(100000).nullable().optional(),
   kcal: z.number().int().nonnegative().max(20000),
   basis: z.string().max(500).nullable().optional(),
+  /** Dish the item belongs to, e.g. "salad". */
+  partOf: z.string().max(200).nullable().optional(),
+  /** Only in parse results (not saved yet): how sure the parser is, and what it wants to ask. */
+  confidence: z.number().min(0).max(1).nullable().optional(),
+  question: z
+    .object({ text: z.string().max(300), options: z.array(z.string().max(100)).max(8) })
+    .nullable()
+    .optional(),
 });
 export type MealItem = z.infer<typeof mealItemSchema>;
 

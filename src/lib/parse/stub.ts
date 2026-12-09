@@ -11,6 +11,11 @@ const UNITS = [
 ];
 const WATER = /^(water|מים)$/i;
 
+/** 0 for water, 100 for anything else. Used until real calorie estimates exist (issue 03). */
+export function placeholderKcal(name: string): number {
+  return WATER.test(name.trim()) ? 0 : 100;
+}
+
 export function stubParse(text: string): MealItem[] {
   return text
     .split(/[,\n،;]|\s+and\s+|\s+ו(?=\S)/u)
@@ -34,13 +39,12 @@ export function stubParse(text: string): MealItem[] {
         rest = rest.slice(unitMatch.length).trim().replace(/^(of|של)\s+/i, "");
       }
       const name = rest || part;
-      const isWater = WATER.test(name);
       return {
         name,
         quantity: quantity ?? 1,
         unit,
         preparation: "unknown" as const,
-        kcal: isWater ? 0 : 100,
+        kcal: placeholderKcal(name),
         basis: "stub estimate (no LLM yet)",
       };
     });

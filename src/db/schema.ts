@@ -45,6 +45,7 @@ export const mealItems = pgTable("meal_items", {
   quantity: real("quantity"),
   unit: text("unit"),
   preparation: text("preparation"),
+  partOf: text("part_of"),
   gramsEstimate: real("grams_estimate"),
   kcal: integer("kcal").notNull().default(0),
   basis: text("basis"),

@@ -1,0 +1,14 @@
+[
+  {"text": "1 cup of water, salad of 5 tomatoes, 3 cucumber, 1 onion, 1 tbsp oil", "expect": {"count": 5, "names_en": ["water","tomato","cucumber","onion","oil"], "questionOn": ["oil"], "english": true}},
+  {"text": "כוס מים, סלט של 5 עגבניות, 3 מלפפונים, בצל, כף שמן", "expect": {"count": 5, "names_en": ["water","tomato","cucumber","onion","oil"], "questionOn": ["oil"], "hebrew": true}},
+  {"text": "2 fried eggs and a slice of toast with butter", "expect": {"count": 3, "names_en": ["egg","toast","butter"]}},
+  {"text": "חביתה משתי ביצים, פרוסת לחם מלא וקפה עם חלב", "expect": {"count": [3, 4], "names_en": ["egg|omelet","bread","coffee","milk"], "hebrew": true}},
+  {"text": "a bowl of rice with chicken breast 150g", "expect": {"count": 2, "names_en": ["rice","chicken"], "english": true}},
+  {"text": "שניצל עם פירה", "expect": {"count": 2, "names_en": ["schnitzel","mashed potato"], "hebrew": true}},
+  {"text": "apple", "expect": {"count": 1, "names_en": ["apple"], "noQuestions": true}},
+  {"text": "1 cup of water", "expect": {"count": 1, "names_en": ["water"], "noQuestions": true}},
+  {"text": "latte and a croissant", "expect": {"count": 2, "names_en": ["latte","croissant"]}},
+  {"text": "פיתה עם חומוס, 2 כפות טחינה וסלט ישראלי", "expect": {"count": 4, "names_en": ["pita","hummus","tahini","salad"], "hebrew": true}},
+  {"text": "3 cherry tomatoes, 30g feta cheese, 1 tsp olive oil", "expect": {"count": 3, "names_en": ["tomato","feta","oil"], "noQuestions": true}},
+  {"text": "קולה זירו פחית", "expect": {"count": 1, "names_en": ["cola"], "hebrew": true}}
+]

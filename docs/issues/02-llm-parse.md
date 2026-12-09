@@ -1,4 +1,8 @@
-# 02 – Real LLM parse (step A: "what I understood")
+# 02 – Real LLM parse (step A: "what I understood") — ✅ done
+
+Model: `gpt-5.4-mini` (12/12 sample meals pass, p50 ≈ 2 s; `gpt-5.4` also passes but is ~2× slower).
+Run `npm run eval:parse` to re-check. Known quirk: "omelette of 2 eggs" is sometimes one omelette
+item instead of 2 eggs; editing (issue 04) covers it.
 
 **Depends on:** 01, plus the API key.
 
