@@ -28,6 +28,11 @@ export function toRows(items: MealItem[]): Row[] {
   return items.map((item) => ({ ...item, key: newKey(), version: 0, kcal: null, basis: null, gramsEstimate: null }));
 }
 
+/** Rows for a saved meal: its numbers are kept, so nothing is recalculated until edited. */
+export function fromSaved(items: MealItem[]): Row[] {
+  return items.map((item) => ({ ...item, key: newKey(), version: 0, kcalOverride: item.source === "user_edit" && !item.foodRefs?.length }));
+}
+
 export function emptyRow(): Row {
   return { key: newKey(), version: 0, name: "", quantity: 1, unit: null, preparation: null, kcal: null, source: "user_edit" };
 }

@@ -3,7 +3,7 @@
 Log what you eat in free text (Hebrew or English); see your calories per day.
 An installable web app (PWA) for Android. See [`docs/SPEC.md`](docs/SPEC.md) and [`docs/issues/`](docs/issues/).
 
-**Status:** issues 01–05 done, plus nutrition from official databases. Meals are split into ingredients by OpenAI (`gpt-5.4-mini`,
+**Status:** issues 01–06 done, plus nutrition from official databases. Meals are split into ingredients by OpenAI (`gpt-5.4-mini`,
 Hebrew or English). The list shows at once; calories, protein, carbs and fat fill in a few
 seconds later. The numbers come from two official databases, never from the model: USDA
 FoodData Central and the Israeli Ministry of Health nutrition database (see below). Tap an item

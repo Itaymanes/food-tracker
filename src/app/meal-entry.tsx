@@ -9,6 +9,7 @@ import {
   contextLine,
   editRow,
   emptyRow,
+  fromSaved,
   needsEstimate,
   overrideKcal,
   readyToSave,
@@ -25,20 +26,24 @@ type Stage = "idle" | "parsing" | "review" | "saving";
 /** Wait this long after the last edit before recalculating. */
 const DEBOUNCE_MS = 600;
 
-export function MealEntry() {
+/** A saved meal opened for editing. */
+export type SavedMeal = { id: number; rawText: string; mealType: string | null; localDate: string; items: MealItem[] };
+
+export function MealEntry({ meal }: { meal?: SavedMeal }) {
   const router = useRouter();
-  const [text, setText] = useState("");
-  const [rows, setRows] = useState<Row[]>([]);
+  const [text, setText] = useState(meal?.rawText ?? "");
+  const [initialRows] = useState<Row[]>(() => (meal ? fromSaved(meal.items) : []));
+  const [rows, setRows] = useState<Row[]>(initialRows);
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [mealType, setMealType] = useState<string>("");
-  const [stage, setStage] = useState<Stage>("idle");
+  const [mealType, setMealType] = useState<string>(meal?.mealType ?? "");
+  const [stage, setStage] = useState<Stage>(meal ? "review" : "idle");
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<string | null>(null);
   const [inFlight, setInFlight] = useState(0);
   const [estimateError, setEstimateError] = useState<string | null>(null);
 
   // The latest rows, for the debounced estimate (state may not have re-rendered yet).
-  const rowsRef = useRef<Row[]>([]);
+  const rowsRef = useRef<Row[]>(initialRows);
   const commit = useCallback((next: Row[]) => {
     rowsRef.current = next;
     setRows(next);
@@ -136,12 +141,17 @@ export function MealEntry() {
     setError(null);
     setStage("saving");
     try {
-      const res = await fetch("/api/meals", {
-        method: "POST",
+      const res = await fetch(meal ? `/api/meals/${meal.id}` : "/api/meals", {
+        method: meal ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rawText: text, items: toSavedItems(rows), mealType: mealType || null }),
       });
       if (!res.ok) throw new Error();
+      if (meal) {
+        router.push(`/?date=${meal.localDate}`);
+        router.refresh();
+        return;
+      }
       setText("");
       resetList([]);
       setNotes(null);
@@ -152,6 +162,20 @@ export function MealEntry() {
       setError("Couldn't save the meal. Try again.");
       setStage("review");
     }
+  }
+
+  async function remove() {
+    if (!meal || !window.confirm("Delete this meal?")) return;
+    setError(null);
+    setStage("saving");
+    const res = await fetch(`/api/meals/${meal.id}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) {
+      setError("Couldn't delete the meal. Try again.");
+      setStage("review");
+      return;
+    }
+    router.push(`/?date=${meal.localDate}`);
+    router.refresh();
   }
 
   const busy = stage === "parsing" || stage === "saving";
@@ -258,8 +282,18 @@ export function MealEntry() {
             disabled={busy || !ready}
             className="rounded-xl bg-green-600 py-3 font-medium text-white disabled:opacity-50"
           >
-            {stage === "saving" ? "Saving…" : "Save"}
+            {stage === "saving" ? "Saving…" : meal ? "Save changes" : "Save"}
           </button>
+          {meal && (
+            <button
+              type="button"
+              onClick={remove}
+              disabled={busy}
+              className="rounded-xl border border-red-200 py-2 text-sm text-red-600 disabled:opacity-50 dark:border-red-900"
+            >
+              Delete meal
+            </button>
+          )}
         </>
       )}
 
