@@ -36,6 +36,13 @@ export async function requireEmail(): Promise<string | null> {
   return isEmailAllowed(email) ? email!.toLowerCase() : null;
 }
 
+/** The signed-in person's first name (from Google), for the greeting; null if unknown. */
+export async function firstName(): Promise<string | null> {
+  if (devAuthEmail()) return process.env.DEV_AUTH_NAME ?? null;
+  const { data: session } = await getAuth().getSession();
+  return session?.user?.name?.trim().split(/\s+/)[0] || null;
+}
+
 /** Whether someone is signed in at all (allowed or not). */
 export async function isSignedIn(): Promise<boolean> {
   if (devAuthEmail()) return true;

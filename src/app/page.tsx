@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { requireEmail } from "@/lib/auth/server";
+import { firstName, requireEmail } from "@/lib/auth/server";
 import { SignOutButton } from "./login/buttons";
 import { addDays, isIsoDate, localDate, localTime } from "@/lib/dates";
 import { getDay } from "@/lib/meals-repo";
@@ -28,7 +28,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const today = localDate();
   const asked = (await searchParams).date;
   const date = isIsoDate(asked) && asked < today ? asked : today;
-  const [day, { target }] = await Promise.all([getDay(email, date), getProfile(email)]);
+  const [day, { target }, name] = await Promise.all([getDay(email, date), getProfile(email), firstName()]);
   const isToday = date === today;
 
   return (
@@ -38,7 +38,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <nav className="flex items-center gap-1 text-sm font-medium" aria-label="Days">
             <Link
               href={`/?date=${addDays(date, -1)}`}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-lg text-neutral-500 shadow-sm dark:bg-neutral-900"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-200/60 text-lg text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
               aria-label="Previous day"
             >
               ‹
@@ -50,7 +50,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             {!isToday && (
               <Link
                 href={addDays(date, 1) === today ? "/" : `/?date=${addDays(date, 1)}`}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-lg text-neutral-500 shadow-sm dark:bg-neutral-900"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-200/60 text-lg text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
                 aria-label="Next day"
               >
                 ›
@@ -58,15 +58,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             )}
           </nav>
           <div className="flex items-center gap-1 text-sm font-medium">
-            <Link href="/week" className="rounded-full bg-white px-3 py-1.5 text-green-700 shadow-sm dark:bg-neutral-900 dark:text-green-400">
+            <Link href="/week" className="rounded-full bg-green-50 px-3 py-1.5 text-green-700 dark:bg-green-950 dark:text-green-400">
               Week
             </Link>
-            <Link href="/profile" className="rounded-full bg-white px-3 py-1.5 text-green-700 shadow-sm dark:bg-neutral-900 dark:text-green-400">
+            <Link href="/profile" className="rounded-full bg-green-50 px-3 py-1.5 text-green-700 dark:bg-green-950 dark:text-green-400">
               Profile
             </Link>
             <SignOutButton className="px-2 py-1.5 text-neutral-400" />
           </div>
         </div>
+        <h1 className="px-1 text-2xl font-semibold" dir="auto" data-testid="greeting">
+          Hello{name ? ` ${name}` : ""}
+        </h1>
         <DaySummary totalKcal={day.totalKcal} target={target} macros={day.macros} />
         {!isToday && (
           <Link href="/" className="self-center text-sm font-medium text-green-700 dark:text-green-400">

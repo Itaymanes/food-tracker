@@ -56,7 +56,7 @@ export function SummaryPanel({ start, initial, canWrite }: { start: string; init
           className={
             summary
               ? "self-start text-sm text-green-700 disabled:opacity-50"
-              : "rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 py-3 font-semibold text-white shadow-md shadow-green-600/25 transition active:scale-[0.98] disabled:opacity-50 disabled:shadow-none disabled:opacity-50"
+              : "rounded-2xl bg-green-600 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50 disabled:opacity-50"
           }
         >
           {busy ? "Writing…" : summary ? "Rewrite summary" : "Write a summary of the week"}

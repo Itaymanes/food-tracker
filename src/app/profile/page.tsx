@@ -19,10 +19,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Profile</h1>
         <div className="flex items-center gap-3 text-sm">
-          <Link href="/usage" className="text-neutral-500">
-            Usage
-          </Link>
-          <Link href="/" className="rounded-full bg-white px-3 py-1.5 text-sm font-medium text-green-700 shadow-sm dark:bg-neutral-900 dark:text-green-400">
+          <Link href="/" className="rounded-full bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 dark:bg-green-950 dark:text-green-400">
             Today
           </Link>
         </div>
@@ -44,7 +41,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
           Today&apos;s weight (kg, optional)
           <input name="weightKg" type="number" step="0.1" inputMode="decimal" placeholder={weights[0] ? String(weights[0].weightKg) : ""} className={field} />
         </label>
-        <button className="rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 py-3 font-semibold text-white shadow-md shadow-green-600/25 transition active:scale-[0.98] disabled:opacity-50 disabled:shadow-none">Save</button>
+        <button className="rounded-2xl bg-green-600 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50">Save</button>
       </form>
 
       {weights.length > 0 && (

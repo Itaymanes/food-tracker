@@ -45,7 +45,7 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ s
             </Link>
           )}
         </nav>
-        <Link href="/" className="rounded-full bg-white px-3 py-1.5 text-sm font-medium text-green-700 shadow-sm dark:bg-neutral-900 dark:text-green-400">
+        <Link href="/" className="rounded-full bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 dark:bg-green-950 dark:text-green-400">
           Today
         </Link>
       </header>

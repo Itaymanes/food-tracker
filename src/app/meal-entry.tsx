@@ -321,7 +321,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
         <button
           onClick={analyze}
           disabled={busy || (!text.trim() && !photo)}
-          className="rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 py-3 font-semibold text-white shadow-md shadow-green-600/25 transition active:scale-[0.98] disabled:opacity-50 disabled:shadow-none disabled:opacity-50"
+          className="rounded-2xl bg-green-600 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50 disabled:opacity-50"
         >
           {stage === "parsing" ? (photo ? "Analyzing the photo…" : "Analyzing…") : "Analyze"}
         </button>
@@ -391,7 +391,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           <button
             onClick={save}
             disabled={busy || !ready}
-            className="rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 py-3 font-semibold text-white shadow-md shadow-green-600/25 transition active:scale-[0.98] disabled:opacity-50 disabled:shadow-none disabled:opacity-50"
+            className="rounded-2xl bg-green-600 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50 disabled:opacity-50"
           >
             {stage === "saving" ? "Saving…" : meal ? "Save changes" : "Save"}
           </button>

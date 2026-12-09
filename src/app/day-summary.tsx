@@ -59,19 +59,14 @@ export function DaySummary({
               <p className="text-sm text-white/80">of {target.toLocaleString()} kcal target</p>
             </>
           ) : (
-            <a href="/profile" className="text-sm font-medium underline underline-offset-2">
-              Set a daily target
-            </a>
+            <p className="text-2xl font-semibold leading-tight">eaten today</p>
           )}
         </div>
       </div>
       <div className="mt-5 grid grid-cols-3 gap-3" data-testid="day-macros">
         {bars.map((b) => (
           <div key={b.label} className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between text-xs text-white/80">
-              <span>{b.label}</span>
-              <span>{sum ? Math.round((b.part / sum) * 100) : 0}%</span>
-            </div>
+            <span className="text-xs text-white/80">{b.label}</span>
             <div className="h-1.5 overflow-hidden rounded-full bg-white/20">
               <div className={`h-full rounded-full ${b.color}`} style={{ width: `${sum ? (b.part / sum) * 100 : 0}%` }} />
             </div>
