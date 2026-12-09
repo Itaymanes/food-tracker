@@ -6,6 +6,7 @@ import { SignOutButton } from "./login/buttons";
 import { addDays, isIsoDate, localDate, localTime } from "@/lib/dates";
 import { getDay } from "@/lib/meals-repo";
 import { getProfile } from "@/lib/profile-repo";
+import { DaySummary } from "./day-summary";
 import { MealEntry } from "./meal-entry";
 
 /** "Today", "Yesterday" or e.g. "Sun, 7 Dec". */
@@ -16,6 +17,8 @@ function dayLabel(date: string, today: string): string {
     new Date(`${date}T12:00:00Z`),
   );
 }
+
+const MEAL_ICONS: Record<string, string> = { breakfast: "🍳", lunch: "🥗", dinner: "🍽️", snack: "🍎" };
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   await connection(); // per-request: reads the session cookie
@@ -29,59 +32,44 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const isToday = date === today;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4">
-      <header className="flex flex-col gap-2">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-4">
+      <header className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <nav className="flex items-center gap-1 text-sm text-neutral-500" aria-label="Days">
-            <Link href={`/?date=${addDays(date, -1)}`} className="rounded-lg px-2 py-1 text-lg" aria-label="Previous day">
+          <nav className="flex items-center gap-1 text-sm font-medium" aria-label="Days">
+            <Link
+              href={`/?date=${addDays(date, -1)}`}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-lg text-neutral-500 shadow-sm dark:bg-neutral-900"
+              aria-label="Previous day"
+            >
               ‹
             </Link>
-            <span data-testid="day-label">
-              {dayLabel(date, today)} · {date}
+            <span data-testid="day-label" className="px-2">
+              {dayLabel(date, today)}
+              <span className="ms-1.5 font-normal text-neutral-400">{date.slice(5).split("-").reverse().join("/")}</span>
             </span>
             {!isToday && (
               <Link
                 href={addDays(date, 1) === today ? "/" : `/?date=${addDays(date, 1)}`}
-                className="rounded-lg px-2 py-1 text-lg"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-lg text-neutral-500 shadow-sm dark:bg-neutral-900"
                 aria-label="Next day"
               >
                 ›
               </Link>
             )}
           </nav>
-          <div className="flex items-center gap-3 text-sm">
-            <Link href="/week" className="text-green-700">
+          <div className="flex items-center gap-1 text-sm font-medium">
+            <Link href="/week" className="rounded-full bg-white px-3 py-1.5 text-green-700 shadow-sm dark:bg-neutral-900 dark:text-green-400">
               Week
             </Link>
-            <Link href="/profile" className="text-green-700">
+            <Link href="/profile" className="rounded-full bg-white px-3 py-1.5 text-green-700 shadow-sm dark:bg-neutral-900 dark:text-green-400">
               Profile
             </Link>
-            <SignOutButton />
+            <SignOutButton className="px-2 py-1.5 text-neutral-400" />
           </div>
         </div>
-        <p className="text-4xl font-semibold" data-testid="day-total">
-          {day.totalKcal.toLocaleString()} <span className="text-lg font-normal">kcal</span>
-        </p>
-        {target && (
-          <p className="text-sm font-medium" data-testid="day-left">
-            {day.totalKcal <= target ? (
-              <span className="text-green-700">{(target - day.totalKcal).toLocaleString()} kcal left</span>
-            ) : (
-              <span className="text-amber-700">{(day.totalKcal - target).toLocaleString()} kcal over</span>
-            )}
-            <span className="font-normal text-neutral-500"> of {target.toLocaleString()}</span>
-          </p>
-        )}
-        {!target && (
-          <Link href="/profile" className="text-sm text-green-700">
-            Set a daily target
-          </Link>
-        )}
-        <p className="text-sm text-neutral-500" data-testid="day-macros">
-          Protein {day.macros.protein} g · Carbs {day.macros.carbs} g · Fat {day.macros.fat} g
-        </p>
+        <DaySummary totalKcal={day.totalKcal} target={target} macros={day.macros} />
         {!isToday && (
-          <Link href="/" className="text-sm text-green-700">
+          <Link href="/" className="self-center text-sm font-medium text-green-700 dark:text-green-400">
             Back to today
           </Link>
         )}
@@ -89,31 +77,41 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       <MealEntry key={date} date={isToday ? undefined : date} />
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-neutral-500">{isToday ? "Today's meals" : "Meals"}</h2>
-        {day.meals.length === 0 && <p className="text-neutral-400">Nothing logged.</p>}
-        <ul className="flex flex-col gap-2">
+      <section className="flex flex-col gap-3">
+        <h2 className="px-1 text-sm font-semibold text-neutral-500">{isToday ? "Today's meals" : "Meals"}</h2>
+        {day.meals.length === 0 && (
+          <p className="rounded-2xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-400 dark:border-neutral-700">
+            Nothing logged yet.
+          </p>
+        )}
+        <ul className="flex flex-col gap-3">
           {day.meals.map((m) => (
             <li key={m.id}>
               <Link
                 href={`/meals/${m.id}`}
-                className="block rounded-xl bg-white p-3 shadow-sm dark:bg-neutral-900"
+                className="block rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 transition active:scale-[0.99] dark:bg-neutral-900 dark:ring-white/10"
                 data-testid="saved-meal"
               >
-                <div className="flex justify-between gap-3 text-xs text-neutral-400">
-                  <span>
-                    {localTime(m.eatenAt, day.timeZone)}
-                    {m.mealType ? ` · ${m.mealType}` : ""}
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 text-xs text-neutral-500">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green-50 text-base dark:bg-green-950" aria-hidden>
+                      {MEAL_ICONS[m.mealType ?? ""] ?? "🍴"}
+                    </span>
+                    <span>
+                      <span className="font-medium capitalize text-neutral-700 dark:text-neutral-300">{m.mealType ?? "Meal"}</span>
+                      {" · "}
+                      {localTime(m.eatenAt, day.timeZone)}
+                    </span>
                   </span>
-                  <span>{m.totalKcal} kcal</span>
+                  <span className="font-semibold text-green-700 dark:text-green-400">{m.totalKcal} kcal</span>
                 </div>
-                <ul className="mt-1 flex flex-col gap-0.5" data-testid="saved-meal-items">
+                <ul className="mt-3 flex flex-col gap-1 border-t border-neutral-100 pt-3 text-sm dark:border-neutral-800" data-testid="saved-meal-items">
                   {m.items.map((it) => (
                     <li key={it.id} className="flex justify-between gap-3">
                       <span dir="auto" className="min-w-0">
                         {[it.quantity, it.unit, it.name].filter((p) => p !== null && p !== "").join(" ")}
                       </span>
-                      <span className="shrink-0 text-neutral-500">{it.kcal} kcal</span>
+                      <span className="shrink-0 text-neutral-400">{it.kcal}</span>
                     </li>
                   ))}
                 </ul>

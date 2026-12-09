@@ -21,7 +21,7 @@ export function GoogleButton() {
             setBusy(false);
           }
         }}
-        className="rounded-xl bg-green-600 px-6 py-3 text-lg font-medium text-white active:bg-green-700 disabled:opacity-60"
+        className="rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 px-6 py-3 text-lg font-semibold text-white shadow-md shadow-green-600/25 transition active:scale-[0.98] disabled:opacity-60"
       >
         {busy ? "Opening Google…" : "Sign in with Google"}
       </button>

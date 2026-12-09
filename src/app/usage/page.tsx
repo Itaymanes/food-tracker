@@ -18,7 +18,7 @@ export default async function Usage() {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">OpenAI usage</h1>
-        <Link href="/profile" className="text-sm text-green-700">
+        <Link href="/profile" className="rounded-full bg-white px-3 py-1.5 text-sm font-medium text-green-700 shadow-sm dark:bg-neutral-900 dark:text-green-400">
           Profile
         </Link>
       </header>

@@ -262,8 +262,8 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
   const ready = readyToSave(rows);
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-neutral-900">
-      <label htmlFor="meal-text" className="text-sm font-medium text-neutral-500">
+    <section className="flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10">
+      <label htmlFor="meal-text" className="text-base font-semibold">
         {date && !meal ? `Add a meal to ${date}` : "What did you eat?"}
       </label>
       <textarea
@@ -276,7 +276,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           inputChanged();
         }}
         placeholder={photo ? "Anything the photo doesn't show (optional)" : "1 cup of water, salad of 5 tomatoes, 3 cucumbers, 1 onion, 1 tbsp oil"}
-        className="w-full rounded-xl border border-neutral-200 p-3 text-base dark:border-neutral-700 dark:bg-neutral-950"
+        className="w-full rounded-2xl border border-neutral-200 bg-neutral-50 p-3 text-base outline-none transition placeholder:text-neutral-400 focus:border-green-500 focus:bg-white focus:ring-4 focus:ring-green-500/15 dark:border-neutral-700 dark:bg-neutral-950"
       />
       {!meal &&
         (photo ? (
@@ -303,7 +303,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
             </div>
           </div>
         ) : (
-          <label className="self-start cursor-pointer rounded-lg px-1 text-sm font-medium text-green-700">
+          <label className="self-start cursor-pointer rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 transition active:scale-[0.98] dark:border-green-900 dark:bg-green-950 dark:text-green-400">
             📷 Add a photo
             <input
               type="file"
@@ -321,7 +321,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
         <button
           onClick={analyze}
           disabled={busy || (!text.trim() && !photo)}
-          className="rounded-xl bg-green-600 py-3 font-medium text-white disabled:opacity-50"
+          className="rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 py-3 font-semibold text-white shadow-md shadow-green-600/25 transition active:scale-[0.98] disabled:opacity-50 disabled:shadow-none disabled:opacity-50"
         >
           {stage === "parsing" ? (photo ? "Analyzing the photo…" : "Analyzing…") : "Analyze"}
         </button>
@@ -342,7 +342,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           <button
             type="button"
             onClick={addItem}
-            className="self-start rounded-lg px-1 text-sm font-medium text-green-700"
+            className="self-start rounded-full px-1 text-sm font-medium text-green-700 dark:text-green-400"
           >
             + Add item
           </button>
@@ -364,7 +364,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
               Some items aren&apos;t in the nutrition databases. Rename them or type their calories to save.
             </p>
           )}
-          <div className="flex items-center justify-between font-medium">
+          <div className="flex items-center justify-between border-t border-neutral-100 pt-3 text-lg font-semibold dark:border-neutral-800">
             <span>Total</span>
             <span data-testid="meal-total">
               {ready ? `${totalKcal(rows)} kcal` : inFlight > 0 || rows.some(needsEstimate) ? "calculating…" : "—"}
@@ -379,7 +379,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
             aria-label="Meal type (optional)"
             value={mealType}
             onChange={(e) => setMealType(e.target.value)}
-            className="rounded-xl border border-neutral-200 p-2 dark:border-neutral-700 dark:bg-neutral-950"
+            className="rounded-2xl border border-neutral-200 bg-neutral-50 p-2.5 dark:border-neutral-700 dark:bg-neutral-950"
           >
             <option value="">Meal type (optional)</option>
             {MEAL_TYPES.map((t) => (
@@ -391,7 +391,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           <button
             onClick={save}
             disabled={busy || !ready}
-            className="rounded-xl bg-green-600 py-3 font-medium text-white disabled:opacity-50"
+            className="rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 py-3 font-semibold text-white shadow-md shadow-green-600/25 transition active:scale-[0.98] disabled:opacity-50 disabled:shadow-none disabled:opacity-50"
           >
             {stage === "saving" ? "Saving…" : meal ? "Save changes" : "Save"}
           </button>

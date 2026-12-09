@@ -20,7 +20,7 @@ export default async function EditMeal({ params }: { params: Promise<{ id: strin
         <h1 className="text-lg font-semibold">
           Edit meal · {meal.localDate} {localTime(meal.eatenAt)}
         </h1>
-        <Link href={`/?date=${meal.localDate}`} className="text-sm text-green-700">
+        <Link href={`/?date=${meal.localDate}`} className="rounded-full bg-white px-3 py-1.5 text-sm font-medium text-green-700 shadow-sm dark:bg-neutral-900 dark:text-green-400">
           Cancel
         </Link>
       </header>
