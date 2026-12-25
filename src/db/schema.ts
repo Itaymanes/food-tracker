@@ -156,7 +156,7 @@ export const garminConnections = pgTable("garmin_connections", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** Steps per day from Garmin, kept so the day page doesn't ask Garmin every time. */
+/** Steps and calories burned per day from Garmin, kept so the day page doesn't ask Garmin every time. */
 export const dailySteps = pgTable("daily_steps", {
   id: serial("id").primaryKey(),
   userId: integer("user_id")
@@ -165,5 +165,8 @@ export const dailySteps = pgTable("daily_steps", {
   date: date("date").notNull(),
   steps: integer("steps").notNull(),
   stepGoal: integer("step_goal"),
+  /** Calories burned so far that day (resting + active), and the active part, from Garmin. */
+  totalKcal: integer("total_kcal"),
+  activeKcal: integer("active_kcal"),
   fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("daily_steps_user_date_idx").on(t.userId, t.date)]);

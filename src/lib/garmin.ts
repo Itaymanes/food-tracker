@@ -45,17 +45,29 @@ export function readToken(body: string): string | null {
   }
 }
 
-export type DaySteps = { date: string; steps: number; stepGoal: number | null };
+export type GarminDay = { steps: number | null; stepGoal: number | null; totalKcal: number | null; activeKcal: number | null };
 
-/** Steps per day, start to end inclusive (Garmin allows up to 28 days). */
-export async function garminSteps(token: string, start: string, end: string): Promise<DaySteps[]> {
-  const res = await fetch(`${BASE}/usersummary-service/stats/steps/daily/${start}/${end}`, {
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
+
+/** The day's summary: steps and calories burned so far (null when Garmin has nothing for that day). */
+export async function garminDay(token: string, date: string): Promise<GarminDay | null> {
+  const res = await fetch(`${BASE}/usersummary-service/usersummary/daily?calendarDate=${date}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: "*/*" },
     signal: AbortSignal.timeout(10_000),
   });
-  if (!res.ok) throw new GarminError(`Garmin steps ${res.status}`, res.status);
-  const rows = (await res.json()) as { calendarDate?: string; totalSteps?: number | null; stepGoal?: number | null }[];
-  return rows
-    .filter((r) => r.calendarDate && typeof r.totalSteps === "number")
-    .map((r) => ({ date: r.calendarDate!, steps: r.totalSteps!, stepGoal: r.stepGoal ?? null }));
+  if (res.status === 404 || res.status === 204) return null;
+  if (!res.ok) throw new GarminError(`Garmin summary ${res.status}`, res.status);
+  return readDay(await res.json());
+}
+
+export function readDay(json: unknown): GarminDay | null {
+  if (!json || typeof json !== "object") return null;
+  const d = json as Record<string, unknown>;
+  const day = {
+    steps: num(d.totalSteps),
+    stepGoal: num(d.dailyStepGoal),
+    totalKcal: num(d.totalKilocalories),
+    activeKcal: num(d.activeKilocalories),
+  };
+  return day.steps === null && day.totalKcal === null ? null : day;
 }

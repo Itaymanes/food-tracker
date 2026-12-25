@@ -71,6 +71,13 @@
       "when": 1798206340199,
       "tag": "0009_garmin_steps",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798207626823,
+      "tag": "0010_garmin_calories",
+      "breakpoints": true
     }
   ]
 }
