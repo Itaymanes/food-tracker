@@ -23,23 +23,24 @@ export function DaySteps({ date }: { date: string }) {
   if (!data?.connected) return null;
   if (data.error === "key" && data.steps === null && data.totalKcal === null)
     return (
-      <a href="/profile" className="text-sm text-white/90 underline" data-testid="day-steps">
-        👟 Garmin key needs renewing
+      <a href="/profile" className="text-sm text-orange-700 underline dark:text-orange-400" data-testid="day-steps">
+        Garmin key needs renewing
       </a>
     );
   if (data.steps === null && data.totalKcal === null) return null;
   return (
-    <div className="flex flex-col text-sm text-white/90" data-testid="day-steps">
-      {data.steps !== null && (
-        <span>
-          👟 {data.steps.toLocaleString()} steps{data.stepGoal ? ` of ${data.stepGoal.toLocaleString()}` : ""}
-        </span>
-      )}
+    <>
       {data.totalKcal !== null && (
-        <span data-testid="day-burned">
-          🔥 {data.totalKcal.toLocaleString()} kcal burned{data.activeKcal ? ` (${data.activeKcal.toLocaleString()} active)` : ""}
-        </span>
+        <p data-testid="day-burned">
+          🔥 <b>{data.totalKcal.toLocaleString()}</b> burned
+          {data.activeKcal ? <span className="text-xs text-stone-500 dark:text-stone-400"> · {data.activeKcal.toLocaleString()} active</span> : null}
+        </p>
       )}
-    </div>
+      {data.steps !== null && (
+        <p data-testid="day-steps">
+          👟 <b>{data.steps.toLocaleString()}</b> steps
+        </p>
+      )}
+    </>
   );
 }

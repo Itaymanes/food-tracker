@@ -18,19 +18,19 @@ export default async function Usage() {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">OpenAI usage</h1>
-        <Link href="/profile" className="rounded-full bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 dark:bg-green-950 dark:text-green-400">
+        <Link href="/profile" className="rounded-full bg-orange-100 px-3 py-1.5 text-sm font-medium text-orange-700 dark:bg-orange-950 dark:text-orange-400">
           Profile
         </Link>
       </header>
-      <p className="text-sm text-neutral-500 dark:text-neutral-400" data-testid="usage-total">
+      <p className="text-sm text-stone-500 dark:text-stone-400" data-testid="usage-total">
         Last 14 days: {total.calls} calls · {total.in.toLocaleString()} tokens in · {total.out.toLocaleString()} tokens out.
         Limit: {RATE_LIMIT} calls per 10 minutes.
       </p>
       {rows.length === 0 ? (
-        <p className="text-neutral-400">No calls yet.</p>
+        <p className="text-stone-400">No calls yet.</p>
       ) : (
-        <table className="w-full rounded-2xl bg-white text-sm shadow-sm dark:bg-neutral-900">
-          <thead className="text-left text-xs text-neutral-400">
+        <table className="w-full rounded-2xl bg-white text-sm shadow-sm dark:bg-stone-900">
+          <thead className="text-left text-xs text-stone-400">
             <tr>
               <th className="p-2">Day</th>
               <th className="p-2">Step</th>
@@ -39,7 +39,7 @@ export default async function Usage() {
               <th className="p-2 text-end">Avg</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+          <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
             {rows.map((r) => (
               <tr key={`${r.day}-${r.step}`}>
                 <td className="p-2">{r.day.slice(5)}</td>

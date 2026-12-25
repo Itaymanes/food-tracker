@@ -8,7 +8,7 @@ const UNITS = ["g", "ml", "cup", "tbsp", "tsp", "slice", "piece", "bowl", "plate
   "גרם", "מ\"ל", "כוס", "כף", "כפית", "פרוסה", "יחידה", "קערה", "צלחת", "פחית"];
 
 const input =
-  "w-full min-w-0 rounded-lg border border-neutral-200 px-2 py-1.5 text-base dark:border-neutral-700 dark:bg-neutral-950";
+  "w-full min-w-0 rounded-lg border border-stone-200 px-2 py-1.5 text-base dark:border-stone-700 dark:bg-stone-950";
 
 /** Steps of 1, or of ¼ below 1 (½ cup, ¼ avocado). */
 function stepUp(q: number): number {
@@ -59,18 +59,18 @@ export function ItemRow({
   return (
     <li className="flex flex-col gap-1.5 py-2.5" data-testid="item-row">
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex items-center justify-between gap-3 text-start">
-        <span dir="auto" className={`min-w-0 ${unnamed ? "text-neutral-400" : ""}`}>
+        <span dir="auto" className={`min-w-0 ${unnamed ? "text-stone-400" : ""}`}>
           {unnamed ? "New item" : [row.quantity, row.unit, row.name].filter((p) => p !== null && p !== undefined && p !== "").join(" ")}
-          {row.answer && <span className="text-neutral-500 dark:text-neutral-400" data-testid="item-answer"> · {row.answer.choice}</span>}
+          {row.answer && <span className="text-stone-500 dark:text-stone-400" data-testid="item-answer"> · {row.answer.choice}</span>}
         </span>
         {unnamed ? null : row.notFound ? (
           <span className="shrink-0 rounded-full bg-red-50 px-2 text-xs text-red-700 dark:text-red-400 dark:bg-red-950" data-testid="item-not-found">
             not found
           </span>
         ) : row.kcal === null ? (
-          <span aria-label="calculating" className="h-4 w-14 shrink-0 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700" />
+          <span aria-label="calculating" className="h-4 w-14 shrink-0 animate-pulse rounded bg-stone-200 dark:bg-stone-700" />
         ) : (
-          <span className={`shrink-0 ${row.confirm ? "text-amber-700" : "text-neutral-500"}`} data-testid="item-kcal">
+          <span className={`shrink-0 ${row.confirm ? "text-amber-700" : "text-stone-500"}`} data-testid="item-kcal">
             {row.confirm ? "≈ " : ""}
             {row.kcal} kcal
           </span>
@@ -78,7 +78,7 @@ export function ItemRow({
       </button>
 
       {row.proteinG != null && row.kcal !== null && (
-        <p className="-mt-1 text-xs text-neutral-400" data-testid="item-macros">
+        <p className="-mt-1 text-xs text-stone-400" data-testid="item-macros">
           P {fmt(row.proteinG)} g · C {fmt(row.carbsG)} g · F {fmt(row.fatG)} g
         </p>
       )}
@@ -100,14 +100,14 @@ export function ItemRow({
                 className="rounded-full border border-amber-200 px-3 py-1 text-sm dark:border-amber-900"
               >
                 <bdi>{o.label}</bdi>
-                {o.kcal !== null && <span className="text-neutral-500 dark:text-neutral-400"> · {o.kcal} kcal</span>}
+                {o.kcal !== null && <span className="text-stone-500 dark:text-stone-400"> · {o.kcal} kcal</span>}
               </button>
             ))}
             {!open && (
               <button
                 type="button"
                 onClick={onToggle}
-                className="rounded-full border border-neutral-200 px-3 py-1 text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-400"
+                className="rounded-full border border-stone-200 px-3 py-1 text-sm text-stone-500 dark:border-stone-700 dark:text-stone-400"
               >
                 other…
               </button>
@@ -138,8 +138,8 @@ function Editor({
   const [kcal, setKcal] = useState(row.kcalOverride ? String(row.kcal ?? "") : "");
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/50" data-testid="item-editor">
-      <label className="flex flex-col gap-1 text-xs text-neutral-500 dark:text-neutral-400">
+    <div className="flex flex-col gap-3 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/50" data-testid="item-editor">
+      <label className="flex flex-col gap-1 text-xs text-stone-500 dark:text-stone-400">
         Item
         <input
           dir="auto"
@@ -154,13 +154,13 @@ function Editor({
       </label>
 
       <div className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-1 text-xs text-neutral-500 dark:text-neutral-400">
+        <div className="flex flex-col gap-1 text-xs text-stone-500 dark:text-stone-400">
           Amount
           <div className="flex items-center gap-1">
             <button
               type="button"
               aria-label="less"
-              className="h-9 w-9 shrink-0 rounded-lg border border-neutral-200 text-lg dark:border-neutral-700"
+              className="h-9 w-9 shrink-0 rounded-lg border border-stone-200 text-lg dark:border-stone-700"
               onClick={() => onEdit({ quantity: stepDown(q) })}
             >
               −
@@ -180,14 +180,14 @@ function Editor({
             <button
               type="button"
               aria-label="more"
-              className="h-9 w-9 shrink-0 rounded-lg border border-neutral-200 text-lg dark:border-neutral-700"
+              className="h-9 w-9 shrink-0 rounded-lg border border-stone-200 text-lg dark:border-stone-700"
               onClick={() => onEdit({ quantity: stepUp(q) })}
             >
               +
             </button>
           </div>
         </div>
-        <label className="flex flex-col gap-1 text-xs text-neutral-500 dark:text-neutral-400">
+        <label className="flex flex-col gap-1 text-xs text-stone-500 dark:text-stone-400">
           Unit
           <input
             dir="auto"
@@ -209,7 +209,7 @@ function Editor({
       </div>
 
       <div className="grid grid-cols-2 items-end gap-2">
-        <label className="flex flex-col gap-1 text-xs text-neutral-500 dark:text-neutral-400">
+        <label className="flex flex-col gap-1 text-xs text-stone-500 dark:text-stone-400">
           Calories (optional)
           <input
             aria-label="calories"
@@ -235,7 +235,7 @@ function Editor({
       </div>
 
       {row.foodRefs && row.foodRefs.length > 0 ? (
-        <div className="flex flex-col gap-0.5 text-xs text-neutral-500 dark:text-neutral-400" data-testid="item-basis">
+        <div className="flex flex-col gap-0.5 text-xs text-stone-500 dark:text-stone-400" data-testid="item-basis">
           <p dir="auto">{row.basis?.split(" · ")[0]}</p>
           {row.foodRefs.map((r) => (
             <p key={r.id}>
@@ -246,12 +246,12 @@ function Editor({
         </div>
       ) : (
         row.basis && (
-          <p dir="auto" className="text-xs text-neutral-500 dark:text-neutral-400" data-testid="item-basis">
+          <p dir="auto" className="text-xs text-stone-500 dark:text-stone-400" data-testid="item-basis">
             {row.basis}
           </p>
         )
       )}
-      {row.kcalOverride && <p className="text-xs text-neutral-500 dark:text-neutral-400">Calories set by you. Clear the field to estimate again.</p>}
+      {row.kcalOverride && <p className="text-xs text-stone-500 dark:text-stone-400">Calories set by you. Clear the field to estimate again.</p>}
     </div>
   );
 }

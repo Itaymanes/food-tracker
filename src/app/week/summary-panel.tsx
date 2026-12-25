@@ -31,12 +31,12 @@ export function SummaryPanel({ start, initial, canWrite }: { start: string; init
 
   if (!canWrite && !summary) return null;
   return (
-    <section className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm dark:bg-neutral-900" data-testid="week-summary">
+    <section className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900" data-testid="week-summary">
       {summary && (
         <div dir="auto" className="flex flex-col gap-2">
           <p>{summary.narrative}</p>
           {summary.suggestions.length > 0 && (
-            <ul className="list-disc ps-5 text-sm text-neutral-600 dark:text-neutral-300">
+            <ul className="list-disc ps-5 text-sm text-stone-600 dark:text-stone-300">
               {summary.suggestions.map((s, i) => (
                 <li key={i}>{s}</li>
               ))}
@@ -55,8 +55,8 @@ export function SummaryPanel({ start, initial, canWrite }: { start: string; init
           disabled={busy}
           className={
             summary
-              ? "self-start text-sm text-green-700 disabled:opacity-50 dark:text-green-400"
-              : "rounded-2xl bg-green-600 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50 disabled:opacity-50"
+              ? "self-start text-sm text-orange-700 disabled:opacity-50 dark:text-orange-400"
+              : "rounded-2xl bg-orange-500 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50 disabled:opacity-50"
           }
         >
           {busy ? "Writing…" : summary ? "Rewrite summary" : "Write a summary of the week"}

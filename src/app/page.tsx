@@ -38,19 +38,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <nav className="flex items-center gap-1 text-sm font-medium" aria-label="Days">
             <Link
               href={`/?date=${addDays(date, -1)}`}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-200/60 text-lg text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-200/60 text-lg text-stone-600 dark:bg-stone-800 dark:text-stone-300"
               aria-label="Previous day"
             >
               ‹
             </Link>
             <span data-testid="day-label" className="whitespace-nowrap px-2">
               {dayLabel(date, today)}
-              <span className="ms-1.5 font-normal text-neutral-400">{date.slice(5).split("-").reverse().join("/")}</span>
+              <span className="ms-1.5 font-normal text-stone-400">{date.slice(5).split("-").reverse().join("/")}</span>
             </span>
             {!isToday && (
               <Link
                 href={addDays(date, 1) === today ? "/" : `/?date=${addDays(date, 1)}`}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-200/60 text-lg text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-200/60 text-lg text-stone-600 dark:bg-stone-800 dark:text-stone-300"
                 aria-label="Next day"
               >
                 ›
@@ -58,18 +58,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             )}
           </nav>
           <div className="flex items-center gap-1 text-sm font-medium">
-            <Link href="/week" className="rounded-full bg-green-50 px-3 py-1.5 text-green-700 dark:bg-green-950 dark:text-green-400">
+            <Link href="/week" className="rounded-full bg-orange-100 px-3 py-1.5 text-orange-700 dark:bg-orange-950 dark:text-orange-400">
               Week
             </Link>
-            <Link href="/profile" className="rounded-full bg-green-50 px-3 py-1.5 text-green-700 dark:bg-green-950 dark:text-green-400">
+            <Link href="/profile" className="rounded-full bg-orange-100 px-3 py-1.5 text-orange-700 dark:bg-orange-950 dark:text-orange-400">
               Profile
             </Link>
-            <SignOutButton className="whitespace-nowrap px-2 py-1.5 text-neutral-400" />
+            <SignOutButton className="whitespace-nowrap px-2 py-1.5 text-stone-400" />
           </div>
         </div>
         <DaySummary date={date} name={name} totalKcal={day.totalKcal} target={target} macros={day.macros} />
         {!isToday && (
-          <Link href="/" className="self-center text-sm font-medium text-green-700 dark:text-green-400">
+          <Link href="/" className="self-center text-sm font-medium text-orange-700 dark:text-orange-400">
             Back to today
           </Link>
         )}
@@ -78,9 +78,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <MealEntry key={date} date={isToday ? undefined : date} />
 
       <section className="flex flex-col gap-3">
-        <h2 className="px-1 text-sm font-semibold text-neutral-500 dark:text-neutral-400">{isToday ? "Today's meals" : "Meals"}</h2>
+        <h2 className="px-1 text-sm font-semibold text-stone-500 dark:text-stone-400">{isToday ? "Today's meals" : "Meals"}</h2>
         {day.meals.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-400 dark:border-neutral-700">
+          <p className="rounded-2xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-400 dark:border-stone-700">
             Nothing logged yet.
           </p>
         )}
@@ -89,29 +89,29 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <li key={m.id}>
               <Link
                 href={`/meals/${m.id}`}
-                className="block rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 transition active:scale-[0.99] dark:bg-neutral-900 dark:ring-white/10"
+                className="block rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 transition active:scale-[0.99] dark:bg-stone-900 dark:ring-white/10"
                 data-testid="saved-meal"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green-50 text-base dark:bg-green-950" aria-hidden>
+                  <span className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-100 text-base dark:bg-orange-950" aria-hidden>
                       {MEAL_ICONS[m.mealType ?? ""] ?? "🍴"}
                     </span>
                     <span>
-                      <span className="font-medium capitalize text-neutral-700 dark:text-neutral-300">{m.mealType ?? "Meal"}</span>
+                      <span className="font-medium capitalize text-stone-700 dark:text-stone-300">{m.mealType ?? "Meal"}</span>
                       {" · "}
                       {localTime(m.eatenAt, day.timeZone)}
                     </span>
                   </span>
-                  <span className="font-semibold text-green-700 dark:text-green-400">{m.totalKcal} kcal</span>
+                  <span className="font-semibold text-orange-700 dark:text-orange-400">{m.totalKcal} kcal</span>
                 </div>
-                <ul className="mt-3 flex flex-col gap-1 border-t border-neutral-100 pt-3 text-sm dark:border-neutral-800" data-testid="saved-meal-items">
+                <ul className="mt-3 flex flex-col gap-1 border-t border-stone-100 pt-3 text-sm dark:border-stone-800" data-testid="saved-meal-items">
                   {m.items.map((it) => (
                     <li key={it.id} className="flex justify-between gap-3">
                       <span dir="auto" className="min-w-0">
                         {[it.quantity, it.unit, it.name].filter((p) => p !== null && p !== "").join(" ")}
                       </span>
-                      <span className="shrink-0 text-neutral-400">{it.kcal}</span>
+                      <span className="shrink-0 text-stone-400">{it.kcal}</span>
                     </li>
                   ))}
                 </ul>

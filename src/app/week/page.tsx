@@ -28,7 +28,7 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ s
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
-        <nav className="flex items-center gap-1 text-sm text-neutral-500 dark:text-neutral-400" aria-label="Weeks">
+        <nav className="flex items-center gap-1 text-sm text-stone-500 dark:text-stone-400" aria-label="Weeks">
           <Link href={`/week?start=${addDays(start, -7)}`} className="rounded-lg px-2 py-1 text-lg" aria-label="Previous week">
             ‹
           </Link>
@@ -45,7 +45,7 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ s
             </Link>
           )}
         </nav>
-        <Link href="/" className="rounded-full bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 dark:bg-green-950 dark:text-green-400">
+        <Link href="/" className="rounded-full bg-orange-100 px-3 py-1.5 text-sm font-medium text-orange-700 dark:bg-orange-950 dark:text-orange-400">
           Today
         </Link>
       </header>
@@ -75,12 +75,12 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ s
 
       <SummaryPanel key={start} start={start} initial={summary} canWrite={stats.loggedDays > 0} />
 
-      <ul className="flex flex-col divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm dark:divide-neutral-800 dark:bg-neutral-900">
+      <ul className="flex flex-col divide-y divide-stone-100 rounded-2xl bg-white shadow-sm dark:divide-stone-800 dark:bg-stone-900">
         {days.map((d) => (
           <li key={d.date}>
             <Link href={d.date === today ? "/" : `/?date=${d.date}`} className="flex items-center justify-between gap-3 p-3">
               <span>{fmt(d.date)}</span>
-              <span className={d.meals ? "font-medium" : "text-neutral-400"}>{d.meals ? `${d.kcal.toLocaleString()} kcal` : "—"}</span>
+              <span className={d.meals ? "font-medium" : "text-stone-400"}>{d.meals ? `${d.kcal.toLocaleString()} kcal` : "—"}</span>
             </Link>
           </li>
         ))}
@@ -91,12 +91,12 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ s
 
 function Stat({ label, value, sub, wide, testId }: { label: string; value: string; sub?: string; wide?: boolean; testId?: string }) {
   return (
-    <div className={`rounded-2xl bg-white p-3 shadow-sm dark:bg-neutral-900 ${wide ? "col-span-2" : ""}`}>
-      <p className="text-xs text-neutral-500 dark:text-neutral-400">{label}</p>
+    <div className={`rounded-2xl bg-white p-3 shadow-sm dark:bg-stone-900 ${wide ? "col-span-2" : ""}`}>
+      <p className="text-xs text-stone-500 dark:text-stone-400">{label}</p>
       <p className="text-lg font-semibold" data-testid={testId}>
         {value}
       </p>
-      {sub && <p className="text-xs text-neutral-500 dark:text-neutral-400">{sub}</p>}
+      {sub && <p className="text-xs text-stone-500 dark:text-stone-400">{sub}</p>}
     </div>
   );
 }
@@ -107,21 +107,21 @@ function Chart({ days, avg, today }: { days: DayTotals[]; avg: number; today: st
   const H = 120;
   const y = (kcal: number) => H - (kcal / max) * H;
   return (
-    <figure className="rounded-2xl bg-white p-3 shadow-sm dark:bg-neutral-900" aria-label="Calories per day" data-testid="week-chart">
+    <figure className="rounded-2xl bg-white p-3 shadow-sm dark:bg-stone-900" aria-label="Calories per day" data-testid="week-chart">
       <div className="relative" style={{ height: H }}>
         {avg > 0 && (
-          <div className="absolute inset-x-0 border-t border-dashed border-neutral-400" style={{ top: y(avg) }}>
-            <span className="absolute -top-4 right-0 bg-white px-1 text-[10px] text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
+          <div className="absolute inset-x-0 border-t border-dashed border-stone-400" style={{ top: y(avg) }}>
+            <span className="absolute -top-4 right-0 bg-white px-1 text-[10px] text-stone-500 dark:bg-stone-900 dark:text-stone-400">
               avg {avg.toLocaleString()}
             </span>
           </div>
         )}
-        <div className="flex h-full items-end gap-2 border-b border-neutral-200 dark:border-neutral-700">
+        <div className="flex h-full items-end gap-2 border-b border-stone-200 dark:border-stone-700">
           {days.map((d) => (
             <div key={d.date} className="group relative flex h-full flex-1 items-end justify-center">
               {d.meals > 0 && (
                 <div
-                  className="w-full max-w-6 rounded-t bg-green-600 group-hover:bg-green-700"
+                  className="w-full max-w-6 rounded-t bg-orange-500 group-hover:bg-orange-600"
                   style={{ height: Math.max(2, (d.kcal / max) * H) }}
                   title={`${fmt(d.date)}: ${d.kcal.toLocaleString()} kcal`}
                   aria-label={`${fmt(d.date)}: ${d.kcal} kcal`}
@@ -131,9 +131,9 @@ function Chart({ days, avg, today }: { days: DayTotals[]; avg: number; today: st
           ))}
         </div>
       </div>
-      <div className="mt-1 flex gap-2 text-center text-[10px] text-neutral-500 dark:text-neutral-400">
+      <div className="mt-1 flex gap-2 text-center text-[10px] text-stone-500 dark:text-stone-400">
         {days.map((d) => (
-          <span key={d.date} className={`flex-1 ${d.date === today ? "font-semibold text-neutral-800 dark:text-neutral-200" : ""}`}>
+          <span key={d.date} className={`flex-1 ${d.date === today ? "font-semibold text-stone-800 dark:text-stone-200" : ""}`}>
             {fmt(d.date).slice(0, 2)}
           </span>
         ))}

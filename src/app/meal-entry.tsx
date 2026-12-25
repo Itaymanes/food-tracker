@@ -264,7 +264,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
   const ready = readyToSave(rows);
 
   return (
-    <section className="flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10">
+    <section className="flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/5 dark:bg-stone-900 dark:ring-white/10">
       <label htmlFor="meal-text" className="text-base font-semibold">
         {date && !meal ? `Add a meal to ${date}` : "What did you eat?"}
       </label>
@@ -278,7 +278,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           inputChanged();
         }}
         placeholder={photo ? "Anything the photo doesn't show (optional)" : "1 cup of water, salad of 5 tomatoes, 3 cucumbers, 1 onion, 1 tbsp oil"}
-        className="w-full rounded-2xl border border-neutral-200 bg-neutral-50 p-3 text-base outline-none transition placeholder:text-neutral-400 focus:border-green-500 focus:bg-white focus:ring-4 focus:ring-green-500/15 dark:border-neutral-700 dark:bg-neutral-950"
+        className="w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 text-base outline-none transition placeholder:text-stone-400 focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-500/15 dark:border-stone-700 dark:bg-stone-950"
       />
       {!meal &&
         (photo ? (
@@ -286,7 +286,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
             {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL */}
             <img src={photo} alt="Meal photo" className="h-20 w-20 rounded-xl object-cover" data-testid="photo-preview" />
             <div className="flex flex-col items-start gap-1">
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="text-xs text-stone-500 dark:text-stone-400">
                 Food, a nutrition label or a barcode. Photos take longer to analyze, usually 5–15 seconds.
                 {barcode && <span data-testid="photo-barcode"> Barcode {barcode} found.</span>}
               </p>
@@ -298,7 +298,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
                   setBarcode(null);
                   inputChanged();
                 }}
-                className="text-sm text-neutral-500 dark:text-neutral-400"
+                className="text-sm text-stone-500 dark:text-stone-400"
               >
                 Remove photo
               </button>
@@ -309,7 +309,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           <button
             type="button"
             onClick={() => setPhotoMenu(true)}
-            className="cursor-pointer self-start rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 transition active:scale-[0.98] dark:border-green-900 dark:bg-green-950 dark:text-green-400"
+            className="cursor-pointer self-start rounded-full border border-orange-200 bg-orange-100 px-3 py-1.5 text-sm font-medium text-orange-700 transition active:scale-[0.98] dark:border-orange-900 dark:bg-orange-950 dark:text-orange-400"
           >
             📷 Add a photo
           </button>
@@ -327,7 +327,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
         <button
           onClick={analyze}
           disabled={busy || (!text.trim() && !photo)}
-          className="rounded-2xl bg-green-600 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50 disabled:opacity-50"
+          className="rounded-2xl bg-orange-500 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50 disabled:opacity-50"
         >
           {stage === "parsing" ? (photo ? "Analyzing the photo…" : "Analyzing…") : "Analyze"}
         </button>
@@ -335,7 +335,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
 
       {(stage === "review" || stage === "saving") && (
         <>
-          <p className="text-xs text-neutral-400">Tap an item to change it.</p>
+          <p className="text-xs text-stone-400">Tap an item to change it.</p>
           <ItemList
             rows={rows}
             openKey={openKey}
@@ -348,12 +348,12 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           <button
             type="button"
             onClick={addItem}
-            className="self-start rounded-full px-1 text-sm font-medium text-green-700 dark:text-green-400"
+            className="self-start rounded-full px-1 text-sm font-medium text-orange-700 dark:text-orange-400"
           >
             + Add item
           </button>
           {notes && (
-            <p dir="auto" className="text-sm text-neutral-500 dark:text-neutral-400">
+            <p dir="auto" className="text-sm text-stone-500 dark:text-stone-400">
               {notes}
             </p>
           )}
@@ -370,14 +370,14 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
               Some items aren&apos;t in the nutrition databases. Rename them or type their calories to save.
             </p>
           )}
-          <div className="flex items-center justify-between border-t border-neutral-100 pt-3 text-lg font-semibold dark:border-neutral-800">
+          <div className="flex items-center justify-between border-t border-stone-100 pt-3 text-lg font-semibold dark:border-stone-800">
             <span>Total</span>
             <span data-testid="meal-total">
               {ready ? `${totalKcal(rows)} kcal` : inFlight > 0 || rows.some(needsEstimate) ? "calculating…" : "—"}
             </span>
           </div>
           {ready && (
-            <p className="-mt-2 text-end text-xs text-neutral-500 dark:text-neutral-400" data-testid="meal-macros">
+            <p className="-mt-2 text-end text-xs text-stone-500 dark:text-stone-400" data-testid="meal-macros">
               {(({ protein, carbs, fat }) => `Protein ${protein} g · Carbs ${carbs} g · Fat ${fat} g`)(totalMacros(rows))}
             </p>
           )}
@@ -385,7 +385,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
             aria-label="Meal type (optional)"
             value={mealType}
             onChange={(e) => setMealType(e.target.value)}
-            className="rounded-2xl border border-neutral-200 bg-neutral-50 p-2.5 dark:border-neutral-700 dark:bg-neutral-950"
+            className="rounded-2xl border border-stone-200 bg-stone-50 p-2.5 dark:border-stone-700 dark:bg-stone-950"
           >
             <option value="">Meal type (optional)</option>
             {MEAL_TYPES.map((t) => (
@@ -397,7 +397,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
           <button
             onClick={save}
             disabled={busy || !ready}
-            className="rounded-2xl bg-green-600 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50 disabled:opacity-50"
+            className="rounded-2xl bg-orange-500 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50 disabled:opacity-50"
           >
             {stage === "saving" ? "Saving…" : meal ? "Save changes" : "Save"}
           </button>
@@ -422,7 +422,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
               <button onClick={analyze} disabled={!text.trim() && !photo} className="rounded-lg border border-red-200 px-3 py-1">
                 Retry
               </button>
-              <button onClick={enterManually} className="rounded-lg border border-neutral-200 px-3 py-1 text-neutral-600">
+              <button onClick={enterManually} className="rounded-lg border border-stone-200 px-3 py-1 text-stone-600">
                 Enter kcal manually
               </button>
             </div>
@@ -461,7 +461,7 @@ function ItemList({
   onChoose: (key: string, index: number) => void;
 }) {
   return (
-    <ul className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800" data-testid="parsed-items">
+    <ul className="flex flex-col divide-y divide-stone-100 dark:divide-stone-800" data-testid="parsed-items">
       {rows.map((row) => (
         <ItemRow
           key={row.key}

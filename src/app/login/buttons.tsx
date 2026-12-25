@@ -21,7 +21,7 @@ export function GoogleButton() {
             setBusy(false);
           }
         }}
-        className="rounded-2xl bg-green-600 px-6 py-3 text-lg font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
+        className="rounded-2xl bg-orange-500 px-6 py-3 text-lg font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
       >
         {busy ? "Opening Google…" : "Sign in with Google"}
       </button>
@@ -39,7 +39,7 @@ export function SignOutButton({ label = "Sign out", className }: { label?: strin
         router.replace("/login");
         router.refresh();
       }}
-      className={className ?? "text-sm text-neutral-500 underline dark:text-neutral-400"}
+      className={className ?? "text-sm text-stone-500 underline dark:text-stone-400"}
     >
       {label}
     </button>

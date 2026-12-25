@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#16a34a",
+  themeColor: "#f97316",
   // The app has its own dark theme: this stops phone browsers (Chrome's "auto dark mode",
   // Samsung Internet) from darkening the page again on top of it, which hides text.
   colorScheme: "light dark",

@@ -3,8 +3,8 @@
 :root {
   /* Native controls (inputs, selects, scrollbars) follow the theme too. */
   color-scheme: light dark;
-  --background: #f2f6f1;
-  --foreground: #171717;
+  --background: #fbf6ef;
+  --foreground: #3b2f2a;
 }
 
 @theme inline {
@@ -15,8 +15,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0b0f0c;
-    --foreground: #ededed;
+    --background: #14110f;
+    --foreground: #f1ebe6;
   }
 }
 
