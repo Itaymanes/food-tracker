@@ -21,13 +21,14 @@ export class GarminError extends Error {
 export async function garminToken(apiKey: string): Promise<{ token: string; expiresAt: Date }> {
   const res = await fetch(`${BASE}/personalapitoken-service/personal-api/personal-api-key/token`, {
     method: "POST",
-    headers: { Authorization: `ApiKey ${apiKey}`, Accept: "application/json" },
+    // No "Accept: application/json": the token endpoint answers that with 406. Send what curl sends.
+    headers: { Authorization: `ApiKey ${apiKey}`, Accept: "*/*" },
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new GarminError(`Garmin token ${res.status}`, res.status);
   const body = await res.text();
   const token = readToken(body);
-  if (!token) throw new GarminError("Garmin token response had no token");
+  if (!token) throw new GarminError(`Garmin token response had no token (${res.headers.get("content-type")}, ${body.length} chars)`);
   // Documented as valid for 24 hours; renew a little early.
   return { token, expiresAt: new Date(Date.now() + 23 * 3_600_000) };
 }
@@ -49,7 +50,7 @@ export type DaySteps = { date: string; steps: number; stepGoal: number | null };
 /** Steps per day, start to end inclusive (Garmin allows up to 28 days). */
 export async function garminSteps(token: string, start: string, end: string): Promise<DaySteps[]> {
   const res = await fetch(`${BASE}/usersummary-service/stats/steps/daily/${start}/${end}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    headers: { Authorization: `Bearer ${token}`, Accept: "*/*" },
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new GarminError(`Garmin steps ${res.status}`, res.status);

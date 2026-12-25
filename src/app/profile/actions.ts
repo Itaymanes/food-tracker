@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireEmail } from "@/lib/auth/server";
 import { profileSchema } from "@/lib/profile";
 import { saveProfile } from "@/lib/profile-repo";
+import { GarminError } from "@/lib/garmin";
 import { connectGarmin, disconnectGarmin } from "@/lib/garmin-repo";
 
 export async function saveProfileAction(form: FormData) {
@@ -21,14 +22,15 @@ export async function connectGarminAction(form: FormData) {
   if (!email) redirect("/login");
   const apiKey = String(form.get("garminKey") ?? "").trim();
   if (apiKey.length < 10 || apiKey.length > 2000) redirect("/profile?garmin=invalid");
-  let ok = false;
+  let result = "connected";
   try {
     await connectGarmin(email, apiKey);
-    ok = true;
   } catch (e) {
     console.error("[garmin] connect failed:", e instanceof Error ? e.message : e);
+    // Only 401/403 mean the key itself was refused; anything else is on Garmin's side or ours.
+    result = e instanceof GarminError && (e.status === 401 || e.status === 403) ? "rejected" : "failed";
   }
-  redirect(ok ? "/profile?garmin=connected" : "/profile?garmin=rejected");
+  redirect(`/profile?garmin=${result}`);
 }
 
 export async function disconnectGarminAction() {

@@ -14,6 +14,7 @@ const GARMIN_MESSAGES: Record<string, string> = {
   disconnected: "Garmin disconnected; your key was deleted.",
   rejected: "Garmin didn't accept this key. Check it was copied whole and hasn't expired or been deleted.",
   invalid: "That doesn't look like a key. Paste the whole key.",
+  failed: "Couldn't reach Garmin to check the key. Try again in a minute.",
 };
 
 export default async function Profile({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; garmin?: string }> }) {
@@ -57,7 +58,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-neutral-900" data-testid="garmin">
           <h2 className="font-semibold">Garmin steps</h2>
           {garmin && (
-            <p role={garmin === "rejected" || garmin === "invalid" ? "alert" : undefined} className={`text-sm ${garmin === "rejected" || garmin === "invalid" ? "text-red-600 dark:text-red-400" : "text-green-700 dark:text-green-400"}`}>
+            <p role={["rejected", "invalid", "failed"].includes(garmin) ? "alert" : undefined} className={`text-sm ${["rejected", "invalid", "failed"].includes(garmin) ? "text-red-600 dark:text-red-400" : "text-green-700 dark:text-green-400"}`}>
               {GARMIN_MESSAGES[garmin] ?? ""}
             </p>
           )}
