@@ -1,5 +1,6 @@
 "use client";
 
+import { CameraSheet } from "./camera-sheet";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MEAL_TYPES, totalKcal, totalMacros, type Estimate, type MealItem } from "@/lib/meal";
@@ -304,45 +305,24 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
             </div>
           </div>
         ) : (
-          // One button, two ways: the camera, or a photo already taken. Android's photo picker
-          // has no camera, so the camera gets its own input (capture opens it directly).
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPhotoMenu((v) => !v)}
-              aria-expanded={photoMenu}
-              className="cursor-pointer rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 transition active:scale-[0.98] dark:border-green-900 dark:bg-green-950 dark:text-green-400"
-            >
-              📷 Add a photo
-            </button>
-            {photoMenu &&
-              (
-                [
-                  ["Take a photo", { capture: "environment" as const }, "photo-camera"],
-                  ["Choose from gallery", {}, "photo-input"],
-                ] as const
-              ).map(([label, extra, testId]) => (
-                <label
-                  key={testId}
-                  className="cursor-pointer rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 transition active:scale-[0.98] dark:border-neutral-700 dark:text-neutral-200"
-                >
-                  {label}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    {...extra}
-                    className="sr-only"
-                    data-testid={testId}
-                    onChange={(e) => {
-                      setPhotoMenu(false);
-                      void pickPhoto(e.target.files?.[0]);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-              ))}
-          </div>
+          // One button: the in-app camera opens at once, with the gallery next to the shutter.
+          <button
+            type="button"
+            onClick={() => setPhotoMenu(true)}
+            className="cursor-pointer self-start rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 transition active:scale-[0.98] dark:border-green-900 dark:bg-green-950 dark:text-green-400"
+          >
+            📷 Add a photo
+          </button>
         ))}
+      {photoMenu && (
+        <CameraSheet
+          onClose={() => setPhotoMenu(false)}
+          onPhoto={(file) => {
+            setPhotoMenu(false);
+            void pickPhoto(file);
+          }}
+        />
+      )}
       {stage !== "review" && stage !== "saving" && (
         <button
           onClick={analyze}
