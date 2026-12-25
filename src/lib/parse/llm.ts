@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { chatJson, LlmError } from "@/lib/llm/openai";
 import { PREPARATIONS, type MealItem, type ProductLabel } from "@/lib/meal";
+import { amountFromAnswer, isNoneAnswer } from "@/lib/rows";
 
 const nullable = (type: string | string[]) => ({ type: [...([] as string[]).concat(type), "null"] });
 
@@ -102,7 +103,7 @@ const PHOTO_SCHEMA = {
 export const PHOTO_RULES = `
 A photo is attached. The photo and the person's note (if any) describe the same meal: use both, and assume the note is about the photo.
 First fill photo_foods with everything you see. Then decide what the photo shows:
-1. Food or drinks: list every food and drink, with amounts estimated from the portion (plate and cutlery size, slices, cups). Unless the note gives the amount, ask about it so the person can confirm: "About how much <food>?" with your estimate first and 2-3 nearby amounts. These amount questions don't count toward the 3-question limit. Each option is only an amount with its unit ("1 slice", "2 slices", "150 g", "1 cup").
+1. Food or drinks: list every food and drink, with amounts estimated from the portion (plate and cutlery size, slices, cups). A dish you recognize is broken into its ingredients by the rules above, using what you see (sauce color and shine, cheese, fried pieces, nuts) to choose the recipe and amounts. Unless the note gives the amount, ask about it so the person can confirm: "About how much <food>?" with your estimate first and 2-3 nearby amounts. These amount questions don't count toward the 3-question limit. Each option is only an amount with its unit ("1 slice", "2 slices", "150 g", "1 cup").
    With a note as well: change the amounts or kinds it mentions, add foods it mentions that the photo doesn't show, and remove only foods it says were not eaten. Every other food in the photo stays.
 2. A nutrition facts table (on a package or alone): one item for the product. Fill label with the values per 100 g (or 100 ml) as printed; if only per serving is printed, convert to per 100 g with the serving size; if only kJ is printed, kcal = kJ / 4.184. serving_g when a serving size is printed. Name the item after the product (from the package or the note; otherwise a short description). Amount: from the note when it says how much was eaten, in g, ml or servings; otherwise 1 serving (unit "serving") if a serving is printed, else 100 g, and ask "How much did you eat?" with options like "1 serving", "2 servings", "50 g", "100 g". In notes, say in one or two sentences what the label shows: kcal, protein, carbs and fat per 100 g, and the serving size.
 3. A barcode, even alone with no product in view: always one item for the product, with all the digits printed under the bars in barcode (null if you can't read every digit). The product will be looked up by it; the note says how much was eaten. Name the item after the product if the package shows it. Amount as in 2.
@@ -146,19 +147,23 @@ export const PARSE_SYSTEM_PROMPT = `You turn a person's free-text description of
 Language: the user message says which language to use. Write every text field (name, unit, part_of, question, options, notes) in that language. name_en is always English.
 
 Rules:
-- One item per ingredient. When the text says what a dish is made of, list those ingredients with part_of set to the dish ("salad of 5 tomatoes, 3 cucumbers" -> tomato and cucumber, part_of "salad"; "omelette of 2 eggs" -> 2 eggs, preparation fried, part_of "omelette"). Never add a separate item for the dish itself when its ingredients are listed. Keep a dish as one item when its ingredients are not given ("a slice of pizza", "schnitzel").
+- One item per ingredient. When the text says what a dish is made of, list those ingredients with part_of set to the dish ("salad of 5 tomatoes, 3 cucumbers" -> tomato and cucumber, part_of "salad"; "omelette of 2 eggs" -> 2 eggs, preparation fried, part_of "omelette"). Never add a separate item for the dish itself when its ingredients are listed.
+- Named dishes whose ingredients are not given: use what you know about how the dish is usually made and break it into its usual ingredients for the portion eaten, each with part_of set to the dish name and an amount in g, ml, tbsp or tsp. This matters most for dishes whose calories depend on hidden fat, sugar and sauce that change from kitchen to kitchen: noodle and pasta dishes, stir-fries, curries, stews, shakshuka, rice dishes, salads with dressing, sandwiches, wraps and bowls with fillings, home desserts. Include every calorie-dense ingredient the usual recipe has (cooking oil, butter, cream, coconut milk or cream, sugar, nuts, cheese, sauces), with realistic amounts for one portion (a restaurant portion when it says it was from a restaurant or takeaway, otherwise a home portion). Do not list seasonings with few calories: salt, pepper, spices, herbs, lime or lemon juice, garlic, ginger, curry paste, chili paste, vinegar, soy sauce under 1 tbsp. Every ingredient of a dish broken down, the main one too (pasta, rice, noodles), has its amount in g or ml (tbsp or tsp for small amounts), never "portion", "serving" or "cup". A sauce is not one item: list what it is made of (cream sauce -> cream, butter, parmesan; curry sauce -> coconut milk, oil, onion, curry paste; tomato sauce -> tomatoes, oil, onion). Restaurant and takeaway dishes use more oil, sugar and sauce than home cooking; use the amounts a typical restaurant uses.
+  Examples: "pad thai" -> rice noodles 200 g cooked, oil 2 tbsp, egg 1, chicken 100 g, peanuts 15 g, sugar 1 tbsp, tamarind sauce 1 tbsp, fish sauce 1 tbsp, bean sprouts 50 g, all part_of "pad thai". "shakshuka" -> eggs 2, crushed tomatoes 200 g, onion 50 g, pepper 50 g, oil 2 tbsp, all part_of "shakshuka".
+- Keep as one item: single foods (an apple, a slice of bread, rice, yogurt), baked goods and products (croissant, burekas, pizza slice, cookies, a packaged snack), and dishes that are standard in the nutrition tables and made about the same way everywhere (schnitzel, falafel, hummus, mashed potatoes).
 - Additions are their own items: milk or sugar in coffee or tea, butter or spread on bread, dressing or oil on a salad. Use part_of for what they were added to. What they were added to is listed too when it is a food or drink of its own (coffee with milk -> coffee and milk; bread with butter -> bread and butter), but not when it is just the dish's name (salad).
-- Never add ingredients that are not in the text.
+- Never add foods the person did not eat. The usual ingredients of a dish they named are not new foods: list them as above.
 - quantity: the number written; "a"/"an"/"one" or a unit word without a number means 1. Use null only when no amount is implied at all.
 - unit: the measure as written (cup, tbsp, tsp, g, ml, slice, can, bowl). null when the quantity counts whole items (5 tomatoes).
 - preparation: fresh for raw fruit, vegetables, salads, drinks, plain dairy, and oils or spreads used as they are; fried, deep_fried, cooked, baked or grilled when stated or obvious from the food (schnitzel is fried, toast and bread are baked, rice is cooked); unknown when it matters for calories but is not clear.
 - variant: the specific kind when stated or needed to know the calories (olive oil, cherry tomato, whole milk, zero sugar); null otherwise. Do not repeat the name.
 - Ask a question only when the answer changes calories a lot: type of oil or fat, fried or not, amount when none is given for a calorie-dense item (oil, butter, tahini, hummus, rice, pasta, meat), sugar in a drink, type of milk. At most 3 questions per meal, and never the same question on two items (ask it on the item it is about, e.g. on the milk, not on the coffee). A fried food whose fat isn't named (fried eggs, fried fish) gets a question on what it was fried in (e.g. oil / butter / no fat). Give 2-4 short options, most likely first. No question for water, plain vegetables or fruit, or anything already specified.
-- When you ask, still fill the fields with the most likely answer.
-- confidence: 0.9 or more when written clearly; lower when you guessed the amount, kind or preparation.
-- lookup_en: how the food as eaten is named in the USDA database: main food first, then kind and state, comma-separated. Examples: "Tomatoes, red, raw", "Oil, olive", "Milk, whole, 3.25%", "Egg, whole, fried", "Chicken, breast, breaded, fried", "Bread, pita, white", "Rice, white, cooked", "Hummus".
+- For a dish you broke down, spend the questions on what changes its calories the most and the person can easily know: whether a rich ingredient was in it at all (coconut cream in pad thai or curry, cream in a pasta sauce, cheese, mayonnaise), how oily or sweet it was, and the portion size. Ask on the ingredient the question is about. When the options are amounts, write each option as only an amount with its unit, most likely first ("2 tbsp", "1 tbsp", "4 tbsp"); when asking whether something was in the dish at all, give amounts plus a last option meaning none, written as a single word ("No" / "לא"). Ask about the portion on the dish's main ingredient (noodles, pasta, rice). The limit of 3 questions per meal still holds.
+- When you ask, still fill the fields with the most likely answer. The quantity is never 0: when asking whether something was in a dish at all, put the usual amount, and the person can answer "No".
+- confidence: 0.9 or more when written clearly; lower when you guessed the amount, kind or preparation, and 0.6 or less for ingredients assumed from a usual recipe.
+- lookup_en: how the food as eaten is named in the USDA database: main food first, then kind and state, comma-separated. Meat and fish always with the cut, using the usual one for the dish when not said (chicken in a stir-fry or curry: "Chicken, breast, meat only, cooked"; ground beef: "Beef, ground, 85% lean, cooked"). Examples: "Tomatoes, red, raw", "Oil, olive", "Milk, whole, 3.25%", "Egg, whole, fried", "Chicken, breast, breaded, fried", "Bread, pita, white", "Rice, white, cooked", "Hummus".
 - lookup_he: the same food as named in the Israeli Ministry of Health table, in Hebrew. Examples: "עגבניה טריה", "שמן זית", "חלב פרה 3% שומן", "ביצה מטוגנת", "שניצל עוף", "פיתה", "אורז לבן מבושל", "סלט חומוס". Use the most likely kind (regular milk, white pita) when none is given.
-- notes: one short sentence about important assumptions (e.g. medium-size tomatoes), or null.`;
+- notes: one short sentence about important assumptions (e.g. medium-size tomatoes; for a dish broken down, that a usual recipe and portion were assumed), or null.`;
 
 export type ParseResult = {
   items: MealItem[];
@@ -185,8 +190,9 @@ export function detectLanguage(text: string): "he" | "en" {
 /**
  * `image`: an optional photo (data URL) of food, a nutrition label or a barcode; the text is
  * a note about it. `barcode`: digits the phone already read from the photo, if any.
+ * `myDishes`: this person's own versions of dishes named in the text (see dishes.ts).
  */
-export async function llmParse(text: string, image?: string, barcode?: string): Promise<ParseResult> {
+export async function llmParse(text: string, image?: string, barcode?: string, myDishes: string[] = []): Promise<ParseResult> {
   const language = text
     ? detectLanguage(text) === "he" ? "Hebrew" : "English"
     : image
@@ -199,10 +205,13 @@ export async function llmParse(text: string, image?: string, barcode?: string): 
         text ? `My note about it:\n${text}` : "",
       ].filter(Boolean).join("\n")
     : `What I ate:\n${text}`;
+  const mine = myDishes.length
+    ? `\n\nHow I made these dishes the last time I logged them (my own amounts and answers). Use this instead of a usual recipe, scaled if I ate a different amount now, and don't ask again what it already settles:\n${myDishes.map((d) => `- ${d}`).join("\n")}`
+    : "";
   const res = await chatJson<unknown>({
     model: parseModel(),
     system: image ? PARSE_SYSTEM_PROMPT + PHOTO_RULES : PARSE_SYSTEM_PROMPT,
-    user: { text: `Write all text fields in ${language}.\n\n${what}`, images: image ? [image] : [] },
+    user: { text: `Write all text fields in ${language}.\n\n${what}${mine}`, images: image ? [image] : [] },
     schemaName: "meal_items",
     schema: image ? PHOTO_SCHEMA : PARSE_SCHEMA,
     // "none" is about twice as fast and as accurate on the eval set (scripts/eval-parse.mts).
@@ -217,7 +226,7 @@ export async function llmParse(text: string, image?: string, barcode?: string): 
 
 /** Maps the model's snake_case items to MealItem. Calories come later, from the estimate step. */
 export function toMealItems(items: z.infer<typeof responseSchema>["items"]): MealItem[] {
-  return items.map((i) => ({
+  return items.map(consistentAmount).map((i) => ({
     name: i.name.trim(),
     nameEn: i.name_en.trim() || null,
     quantity: i.quantity,
@@ -234,6 +243,19 @@ export function toMealItems(items: z.infer<typeof responseSchema>["items"]): Mea
     kcal: null,
     basis: null,
   }));
+}
+
+/**
+ * An amount question's first option is the most likely amount. When the amount filled in is
+ * none of the options (the model wrote "1 g" but asks "200 g / 150 g / 250 g"), use that one.
+ */
+export function consistentAmount<T extends { name: string; quantity: number | null; unit: string | null; question: { options: string[] } | null }>(i: T): T {
+  // "No" (it wasn't in the dish) is not an amount; the others must all be.
+  const amounts = i.question?.options.filter((o) => !isNoneAnswer(o)).map((o) => amountFromAnswer(o, i.name)) ?? [];
+  if (!amounts.length || amounts.some((a) => !a)) return i;
+  const same = (u: string | null) => (u ?? "").trim().toLowerCase();
+  if (amounts.some((a) => a!.quantity === i.quantity && same(a!.unit) === same(i.unit))) return i;
+  return { ...i, quantity: amounts[0]!.quantity, unit: amounts[0]!.unit };
 }
 
 /** The label the model read off the photo, if it is plausible (calories per 100 g between 0 and 900). */

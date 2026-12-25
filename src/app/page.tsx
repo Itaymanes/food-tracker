@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { groupByDish } from "@/lib/dish-groups";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { firstName, requireEmail } from "@/lib/auth/server";
@@ -106,14 +107,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                   <span className="font-semibold text-orange-700 dark:text-orange-400">{m.totalKcal} kcal</span>
                 </div>
                 <ul className="mt-3 flex flex-col gap-1 border-t border-stone-100 pt-3 text-sm dark:border-stone-800" data-testid="saved-meal-items">
-                  {m.items.map((it) => (
-                    <li key={it.id} className="flex justify-between gap-3">
-                      <span dir="auto" className="min-w-0">
-                        {[it.quantity, it.unit, it.name].filter((p) => p !== null && p !== "").join(" ")}
-                      </span>
-                      <span className="shrink-0 text-stone-400">{it.kcal}</span>
-                    </li>
-                  ))}
+                  {groupByDish(m.items).map((g) => {
+                    const lines = g.items.map((it) => (
+                      <li key={it.id} className="flex justify-between gap-3">
+                        <span dir="auto" className="min-w-0">
+                          {[it.quantity, it.unit, it.name].filter((p) => p !== null && p !== "").join(" ")}
+                        </span>
+                        <span className="shrink-0 text-stone-400">{it.kcal}</span>
+                      </li>
+                    ));
+                    if (!g.dish) return lines;
+                    return (
+                      <li key={`dish-${g.dish}`} className="flex flex-col gap-1" data-testid="saved-dish">
+                        <div className="flex justify-between gap-3 font-semibold">
+                          <span dir="auto">{g.dish}</span>
+                          <span className="shrink-0">{g.kcal}</span>
+                        </div>
+                        <ul className="flex flex-col gap-1 border-s-2 border-orange-100 ps-3 text-stone-500 dark:border-orange-950 dark:text-stone-400">{lines}</ul>
+                      </li>
+                    );
+                  })}
                 </ul>
               </Link>
             </li>

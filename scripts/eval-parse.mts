@@ -7,7 +7,7 @@ import { llmParse } from "../src/lib/parse/llm";
 
 type Case = {
   text: string;
-  expect: { count: number | number[]; names_en: string[]; questionOn?: string[]; noQuestions?: boolean; hebrew?: boolean; english?: boolean };
+  expect: { count: number | number[]; names_en: string[]; questionOn?: string[]; noQuestions?: boolean; anyQuestion?: boolean; hebrew?: boolean; english?: boolean };
 };
 const cases = JSON.parse(readFileSync(new URL("./fixtures/parse-cases.json", import.meta.url), "utf8")) as Case[];
 const HEBREW = /[֐-׿]/;
@@ -27,12 +27,13 @@ for (const c of cases) {
       if (!en.some((e) => n.split("|").some((alt) => e.includes(alt)))) problems.push(`missing "${n}"`);
     for (const n of c.expect.questionOn ?? [])
       if (!r.items.some((i) => (i.nameEn ?? "").toLowerCase().includes(n) && i.question)) problems.push(`no question on "${n}"`);
+    if (c.expect.anyQuestion && !r.items.some((i) => i.question)) problems.push("no question");
     if (c.expect.noQuestions && r.items.some((i) => i.question)) problems.push("unexpected question");
     if (c.expect.hebrew && !r.items.every((i) => HEBREW.test(i.name))) problems.push("names not in Hebrew");
     if (c.expect.english && [...r.items.flatMap((i) => [i.name, i.question?.text ?? ""]), r.notes ?? ""].some((t) => HEBREW.test(t)))
       problems.push("Hebrew text for English input");
     const summary = r.items
-      .map((i) => `${i.quantity ?? ""} ${i.unit ?? ""} ${i.name} [${i.nameEn}|${i.preparation}${i.variant ? "|" + i.variant : ""}${i.partOf ? "|in " + i.partOf : ""}]${i.question ? " ?" + i.question.text : ""}`)
+      .map((i) => `${i.quantity ?? ""} ${i.unit ?? ""} ${i.name} [${i.nameEn}|${i.preparation}${i.variant ? "|" + i.variant : ""}${i.partOf ? "|in " + i.partOf : ""}]${i.question ? " ?" + i.question.text + " " + JSON.stringify(i.question.options) : ""}`)
       .join("; ");
     console.log(`${problems.length ? "FAIL" : "ok  "} ${r.latencyMs}ms  ${c.text}\n      ${summary}${r.notes ? `\n      notes: ${r.notes}` : ""}`);
   } catch (e) {

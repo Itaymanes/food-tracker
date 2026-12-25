@@ -9,6 +9,8 @@ import { detectLanguage, llmParse } from "@/lib/parse/llm";
 import { stubParse } from "@/lib/parse/stub";
 import { getOrCreateUser } from "@/lib/meals-repo";
 import { traced } from "@/lib/tracing";
+import { describeDish } from "@/lib/dishes";
+import { findDishesInText } from "@/lib/dishes-repo";
 
 export async function POST(req: Request) {
   const email = await requireEmail();
@@ -33,17 +35,19 @@ export async function POST(req: Request) {
   try {
     const { text, image, barcode, draftId } = parsed.data;
     const user = await getOrCreateUser(email);
+    // This person's own versions of the dishes they named, so the recipe and answers carry over.
+    const myDishes = (await findDishesInText(user.id, text).catch(() => [])).map(describeDish);
     const { result, traceId } = await traced(
       "meal-parse",
       {
         userId: user.id,
         sessionId: draftId,
         // The photo itself is in the generation's input.
-        input: { text, photo: Boolean(image), barcode: barcode ?? null },
+        input: { text, photo: Boolean(image), barcode: barcode ?? null, myDishes },
         tags: [image ? "photo" : "text"],
       },
       async () => {
-        const result = await llmParse(text, image, barcode);
+        const result = await llmParse(text, image, barcode, myDishes);
         // If the model listed nothing but did see barcode digits, look those up anyway.
         const seenCode = result.items.length ? undefined : result.photoFoods.join(" ").match(/\b\d{8,14}\b/)?.[0];
         if (image) await addBarcodeProducts(result, barcode ?? seenCode, detectLanguage(text || result.items.map((i) => i.name).join(" ")), text !== "");

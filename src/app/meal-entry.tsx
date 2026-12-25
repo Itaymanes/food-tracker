@@ -23,6 +23,7 @@ import {
 } from "@/lib/rows";
 import { photoToDataUrl, readBarcode } from "@/lib/photo";
 import { ItemRow } from "./item-row";
+import { groupByDish } from "@/lib/dish-groups";
 
 type Stage = "idle" | "parsing" | "review" | "saving";
 
@@ -462,18 +463,37 @@ function ItemList({
 }) {
   return (
     <ul className="flex flex-col divide-y divide-stone-100 dark:divide-stone-800" data-testid="parsed-items">
-      {rows.map((row) => (
-        <ItemRow
-          key={row.key}
-          row={row}
-          open={openKey === row.key}
-          onToggle={() => onToggle(row.key)}
-          onEdit={(patch) => onEdit(row.key, patch)}
-          onKcal={(kcal) => onKcal(row.key, kcal)}
-          onDelete={() => onDelete(row.key)}
-          onChoose={(i) => onChoose(row.key, i)}
-        />
-      ))}
+      {groupByDish(rows).map((group) => {
+        const items = group.items.map((row) => (
+          <ItemRow
+            key={row.key}
+            row={row}
+            open={openKey === row.key}
+            onToggle={() => onToggle(row.key)}
+            onEdit={(patch) => onEdit(row.key, patch)}
+            onKcal={(kcal) => onKcal(row.key, kcal)}
+            onDelete={() => onDelete(row.key)}
+            onChoose={(i) => onChoose(row.key, i)}
+          />
+        ));
+        if (!group.dish) return items;
+        // A dish broken into its ingredients: its name and total, then the ingredients.
+        return (
+          <li key={`dish-${group.dish}`} className="flex flex-col py-2" data-testid="dish-group">
+            <div className="flex items-baseline justify-between gap-3 rounded-xl bg-orange-50 px-3 py-2 dark:bg-orange-950/40">
+              <span className="font-semibold" dir="auto">
+                {group.dish}
+              </span>
+              <span className="shrink-0 text-sm font-semibold text-orange-700 dark:text-orange-400" data-testid="dish-kcal">
+                {group.kcal === null ? "…" : `${group.kcal.toLocaleString()} kcal`}
+              </span>
+            </div>
+            <ul className="flex flex-col divide-y divide-stone-100 border-s-2 border-orange-100 ps-3 dark:divide-stone-800 dark:border-orange-950">
+              {items}
+            </ul>
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -42,3 +42,17 @@ describe("toMealItems", () => {
     expect(item.question).toBeNull();
   });
 });
+
+describe("consistentAmount", async () => {
+  const { consistentAmount } = await import("./llm");
+  const item = (quantity: number | null, unit: string | null, options: string[]) => ({ name: "pasta", quantity, unit, question: { options } });
+  it("uses the most likely option when the amount is none of them", () => {
+    expect(consistentAmount(item(1, "g", ["200 g", "150 g", "250 g"]))).toMatchObject({ quantity: 200, unit: "g" });
+  });
+  it("keeps an amount that is one of the options, and non-amount questions", () => {
+    expect(consistentAmount(item(150, "g", ["200 g", "150 g"]))).toMatchObject({ quantity: 150 });
+    expect(consistentAmount(item(1, "tbsp", ["olive oil", "butter"]))).toMatchObject({ quantity: 1, unit: "tbsp" });
+    expect(consistentAmount(item(100, "ml", ["100 ml", "50 ml", "No"]))).toMatchObject({ quantity: 100 });
+    expect(consistentAmount(item(0, "ml", ["100 ml", "50 ml", "No"]))).toMatchObject({ quantity: 100 });
+  });
+});

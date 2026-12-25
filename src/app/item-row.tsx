@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { SOURCE_LABELS } from "@/lib/meal";
-import { amountFromAnswer, type Row, type RowPatch } from "@/lib/rows";
+import { amountFromAnswer, isNoneAnswer, type Row, type RowPatch } from "@/lib/rows";
 
 const UNITS = ["g", "ml", "cup", "tbsp", "tsp", "slice", "piece", "bowl", "plate", "glass", "can",
   "גרם", "מ\"ל", "כוס", "כף", "כפית", "פרוסה", "יחידה", "קערה", "צלחת", "פחית"];
@@ -50,8 +50,10 @@ export function ItemRow({
           options: row.question.options.map((o) => ({
             label: o,
             kcal: null,
-            // "1 tbsp" sets the amount; other answers ("olive oil") go to the estimate as an answer.
-            pick: () => onEdit(amountFromAnswer(o, row.name) ?? { answer: { question: row.question!.text, choice: o } }),
+            // "No" (it wasn't in the dish) removes the ingredient; "1 tbsp" sets the amount;
+            // other answers ("olive oil") go to the estimate as an answer.
+            pick: () =>
+              isNoneAnswer(o) ? onDelete() : onEdit(amountFromAnswer(o, row.name) ?? { answer: { question: row.question!.text, choice: o } }),
           })),
         }
       : null;

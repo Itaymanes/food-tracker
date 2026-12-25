@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { mealItems, meals, users } from "@/db/schema";
 import { addDays, localDate, pastMealTime } from "@/lib/dates";
+import { rememberDishes } from "@/lib/dishes-repo";
 import { totalKcal, totalMacros, type FoodRef, type MealItem, type ProductLabel, type SaveMealInput } from "@/lib/meal";
 
 export async function getOrCreateUser(email: string, name?: string | null) {
@@ -32,6 +33,7 @@ export async function saveMeal(email: string, input: SaveMealInput, now = new Da
       })
       .returning();
     await tx.insert(mealItems).values(itemValues(meal.id, input.items));
+    await rememberDishes(tx, user.id, input.items, true);
     return meal;
   });
 }
@@ -111,6 +113,7 @@ export async function updateMeal(email: string, id: number, input: SaveMealInput
     if (!meal) return null;
     await tx.delete(mealItems).where(eq(mealItems.mealId, id));
     await tx.insert(mealItems).values(itemValues(id, input.items));
+    await rememberDishes(tx, user.id, input.items, false);
     return meal;
   });
 }

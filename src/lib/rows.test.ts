@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEstimates, chooseOption, editRow, emptyRow, needsEstimate, overrideKcal, readyToSave, toRows, toSavedItems } from "./rows";
+import { applyEstimates, isNoneAnswer, chooseOption, editRow, emptyRow, needsEstimate, overrideKcal, readyToSave, toRows, toSavedItems } from "./rows";
 
 const [oil] = toRows([{ name: "oil", quantity: 1, unit: "tbsp", variant: "sunflower oil", kcal: null, question: { text: "Which oil?", options: ["olive", "sunflower"] } }]);
 const estimated = applyEstimates([oil], [{ key: oil.key, version: 0 }], [{ gramsEstimate: 13.5, kcal: 119, proteinG: 0, carbsG: 0, fatG: 13.5, basis: "1 tbsp ≈ 13.5 g", foodRefs: [] }])[0];
@@ -109,5 +109,12 @@ describe("amountFromAnswer", () => {
     expect(amountFromAnswer("olive oil")).toBeNull();
     expect(amountFromAnswer("No more than a drizzle")).toBeNull();
     expect(amountFromAnswer("2 tbsp or more")).toBeNull();
+  });
+});
+
+describe("isNoneAnswer", () => {
+  it("knows an answer meaning it wasn't in the dish", () => {
+    for (const a of ["No", "none", "לא", "בלי", "ללא.", " No "]) expect(isNoneAnswer(a)).toBe(true);
+    for (const a of ["No sugar", "2 tbsp", "Not sure", "olive oil", "לא יודע"]) expect(isNoneAnswer(a)).toBe(false);
   });
 });

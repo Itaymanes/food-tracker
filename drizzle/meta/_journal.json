@@ -78,6 +78,13 @@
       "when": 1798207626823,
       "tag": "0010_garmin_calories",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798233609252,
+      "tag": "0011_user_dishes",
+      "breakpoints": true
     }
   ]
 }

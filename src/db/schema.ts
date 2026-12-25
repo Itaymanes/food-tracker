@@ -170,3 +170,28 @@ export const dailySteps = pgTable("daily_steps", {
   activeKcal: integer("active_kcal"),
   fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("daily_steps_user_date_idx").on(t.userId, t.date)]);
+
+/**
+ * Each person's own version of the dishes they log, as last saved: the ingredients and
+ * amounts they confirmed (their answers included). The parser starts from it next time.
+ */
+export type DishIngredient = {
+  name: string;
+  nameEn: string | null;
+  quantity: number | null;
+  unit: string | null;
+  variant: string | null;
+  preparation: string | null;
+};
+export const userDishes = pgTable("user_dishes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** The dish name, trimmed and lower-cased, for matching. */
+  nameKey: text("name_key").notNull(),
+  name: text("name").notNull(),
+  ingredients: jsonb("ingredients").$type<DishIngredient[]>().notNull(),
+  timesEaten: integer("times_eaten").notNull().default(1),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("user_dishes_user_name_idx").on(t.userId, t.nameKey)]);

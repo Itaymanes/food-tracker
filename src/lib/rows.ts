@@ -192,3 +192,8 @@ function sameWord(a: string, b: string): boolean {
   const n = Math.min(x.length, y.length) - 1;
   return n >= 3 && x.slice(0, n) === y.slice(0, n);
 }
+
+/** An answer meaning the ingredient wasn't in the dish at all ("No", "None", "לא", "בלי"). */
+export function isNoneAnswer(choice: string): boolean {
+  return /^(no|none|not at all|without|לא|בלי|ללא|אין|בכלל לא)$/i.test(choice.trim().replace(/[.!]+$/, ""));
+}
