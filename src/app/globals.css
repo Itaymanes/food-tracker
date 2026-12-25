@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
+/* Dark mode is a choice in Profile (a "dark" class on <html>), not the phone's setting. Light is the default. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   /* Native controls (inputs, selects, scrollbars) follow the theme too. */
-  color-scheme: light dark;
+  color-scheme: light;
   --background: #fbf6ef;
   --foreground: #3b2f2a;
 }
@@ -13,11 +16,10 @@
   --font-sans: var(--font-rubik);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #14110f;
-    --foreground: #f1ebe6;
-  }
+.dark {
+  color-scheme: dark;
+  --background: #14110f;
+  --foreground: #f1ebe6;
 }
 
 body {

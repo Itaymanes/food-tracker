@@ -5,7 +5,8 @@ import { requireEmail } from "@/lib/auth/server";
 import { getProfile } from "@/lib/profile-repo";
 import { garminConnected } from "@/lib/garmin-repo";
 import { secretBoxReady } from "@/lib/secret-box";
-import { connectGarminAction, disconnectGarminAction, saveProfileAction } from "./actions";
+import { getTheme } from "@/lib/theme";
+import { connectGarminAction, disconnectGarminAction, saveProfileAction, setThemeAction } from "./actions";
 
 const field = "w-full rounded-xl border border-stone-200 p-2 text-base dark:border-stone-700 dark:bg-stone-950";
 
@@ -23,6 +24,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
   if (!email) redirect("/login");
   const [{ target, weights }, connected] = await Promise.all([getProfile(email), garminConnected(email)]);
   const { saved, error, garmin } = await searchParams;
+  const theme = await getTheme();
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
@@ -82,6 +84,23 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
           )}
         </section>
       )}
+
+      <form action={setThemeAction} className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900" data-testid="theme">
+        <h2 className="font-semibold">Appearance</h2>
+        <div className="flex rounded-full bg-stone-100 p-1 dark:bg-stone-800">
+          {(["light", "dark"] as const).map((t) => (
+            <button
+              key={t}
+              name="theme"
+              value={t}
+              aria-pressed={theme === t}
+              className={`rounded-full px-4 py-1.5 text-sm font-medium ${theme === t ? "bg-orange-500 text-white" : "text-stone-600 dark:text-stone-300"}`}
+            >
+              {t === "light" ? "☀️ Light" : "🌙 Dark"}
+            </button>
+          ))}
+        </div>
+      </form>
 
       {weights.length > 0 && (
         <section className="flex flex-col gap-2">

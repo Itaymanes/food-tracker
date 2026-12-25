@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Rubik } from "next/font/google";
+import { getTheme } from "@/lib/theme";
 import { ServiceWorkerRegister } from "./sw-register";
 import "./globals.css";
 
@@ -12,18 +13,20 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Food Tracker", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#f97316",
-  // The app has its own dark theme: this stops phone browsers (Chrome's "auto dark mode",
-  // Samsung Internet) from darkening the page again on top of it, which hides text.
-  colorScheme: "light dark",
-  width: "device-width",
-  initialScale: 1,
-};
+export async function generateViewport(): Promise<Viewport> {
+  return {
+    themeColor: "#f97316",
+    // The theme is chosen in Profile (light by default). Declaring it stops phone browsers
+    // (Chrome's "auto dark mode", Samsung Internet) from darkening the page on their own.
+    colorScheme: await getTheme(),
+    width: "device-width",
+    initialScale: 1,
+  };
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${rubik.variable} h-full antialiased`}>
+    <html lang="en" className={`${rubik.variable} h-full antialiased ${(await getTheme()) === "dark" ? "dark" : ""}`}>
       <body className="min-h-full flex flex-col">
         {children}
         <ServiceWorkerRegister />

@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireEmail } from "@/lib/auth/server";
 import { profileSchema } from "@/lib/profile";
@@ -38,4 +39,11 @@ export async function disconnectGarminAction() {
   if (!email) redirect("/login");
   await disconnectGarmin(email);
   redirect("/profile?garmin=disconnected");
+}
+
+/** Light or dark for this browser, kept in a cookie for a year. */
+export async function setThemeAction(form: FormData) {
+  const theme = form.get("theme") === "dark" ? "dark" : "light";
+  (await cookies()).set("theme", theme, { path: "/", maxAge: 365 * 24 * 3600, sameSite: "lax" });
+  redirect("/profile");
 }
