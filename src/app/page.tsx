@@ -43,7 +43,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             >
               ‹
             </Link>
-            <span data-testid="day-label" className="px-2">
+            <span data-testid="day-label" className="whitespace-nowrap px-2">
               {dayLabel(date, today)}
               <span className="ms-1.5 font-normal text-neutral-400">{date.slice(5).split("-").reverse().join("/")}</span>
             </span>
@@ -64,7 +64,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <Link href="/profile" className="rounded-full bg-green-50 px-3 py-1.5 text-green-700 dark:bg-green-950 dark:text-green-400">
               Profile
             </Link>
-            <SignOutButton className="px-2 py-1.5 text-neutral-400" />
+            <SignOutButton className="whitespace-nowrap px-2 py-1.5 text-neutral-400" />
           </div>
         </div>
         <DaySummary name={name} totalKcal={day.totalKcal} target={target} macros={day.macros} />
@@ -78,7 +78,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <MealEntry key={date} date={isToday ? undefined : date} />
 
       <section className="flex flex-col gap-3">
-        <h2 className="px-1 text-sm font-semibold text-neutral-500">{isToday ? "Today's meals" : "Meals"}</h2>
+        <h2 className="px-1 text-sm font-semibold text-neutral-500 dark:text-neutral-400">{isToday ? "Today's meals" : "Meals"}</h2>
         {day.meals.length === 0 && (
           <p className="rounded-2xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-400 dark:border-neutral-700">
             Nothing logged yet.
@@ -93,7 +93,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                 data-testid="saved-meal"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-xs text-neutral-500">
+                  <span className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green-50 text-base dark:bg-green-950" aria-hidden>
                       {MEAL_ICONS[m.mealType ?? ""] ?? "🍴"}
                     </span>

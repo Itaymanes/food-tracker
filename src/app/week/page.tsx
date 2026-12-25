@@ -28,7 +28,7 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ s
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
-        <nav className="flex items-center gap-1 text-sm text-neutral-500" aria-label="Weeks">
+        <nav className="flex items-center gap-1 text-sm text-neutral-500 dark:text-neutral-400" aria-label="Weeks">
           <Link href={`/week?start=${addDays(start, -7)}`} className="rounded-lg px-2 py-1 text-lg" aria-label="Previous week">
             ‹
           </Link>
@@ -92,11 +92,11 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ s
 function Stat({ label, value, sub, wide, testId }: { label: string; value: string; sub?: string; wide?: boolean; testId?: string }) {
   return (
     <div className={`rounded-2xl bg-white p-3 shadow-sm dark:bg-neutral-900 ${wide ? "col-span-2" : ""}`}>
-      <p className="text-xs text-neutral-500">{label}</p>
+      <p className="text-xs text-neutral-500 dark:text-neutral-400">{label}</p>
       <p className="text-lg font-semibold" data-testid={testId}>
         {value}
       </p>
-      {sub && <p className="text-xs text-neutral-500">{sub}</p>}
+      {sub && <p className="text-xs text-neutral-500 dark:text-neutral-400">{sub}</p>}
     </div>
   );
 }
@@ -111,7 +111,7 @@ function Chart({ days, avg, today }: { days: DayTotals[]; avg: number; today: st
       <div className="relative" style={{ height: H }}>
         {avg > 0 && (
           <div className="absolute inset-x-0 border-t border-dashed border-neutral-400" style={{ top: y(avg) }}>
-            <span className="absolute -top-4 right-0 bg-white px-1 text-[10px] text-neutral-500 dark:bg-neutral-900">
+            <span className="absolute -top-4 right-0 bg-white px-1 text-[10px] text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
               avg {avg.toLocaleString()}
             </span>
           </div>
@@ -131,7 +131,7 @@ function Chart({ days, avg, today }: { days: DayTotals[]; avg: number; today: st
           ))}
         </div>
       </div>
-      <div className="mt-1 flex gap-2 text-center text-[10px] text-neutral-500">
+      <div className="mt-1 flex gap-2 text-center text-[10px] text-neutral-500 dark:text-neutral-400">
         {days.map((d) => (
           <span key={d.date} className={`flex-1 ${d.date === today ? "font-semibold text-neutral-800 dark:text-neutral-200" : ""}`}>
             {fmt(d.date).slice(0, 2)}

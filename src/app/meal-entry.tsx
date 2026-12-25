@@ -39,6 +39,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
   const [photo, setPhoto] = useState<string | null>(null);
   /** A barcode the phone read from the photo (Android Chrome), sent along to be looked up. */
   const [barcode, setBarcode] = useState<string | null>(null);
+  const [photoMenu, setPhotoMenu] = useState(false);
   const [initialRows] = useState<Row[]>(() => (meal ? fromSaved(meal.items) : []));
   const [rows, setRows] = useState<Row[]>(initialRows);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -284,7 +285,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
             {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL */}
             <img src={photo} alt="Meal photo" className="h-20 w-20 rounded-xl object-cover" data-testid="photo-preview" />
             <div className="flex flex-col items-start gap-1">
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
                 Food, a nutrition label or a barcode. Photos take longer to analyze, usually 5–15 seconds.
                 {barcode && <span data-testid="photo-barcode"> Barcode {barcode} found.</span>}
               </p>
@@ -296,26 +297,51 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
                   setBarcode(null);
                   inputChanged();
                 }}
-                className="text-sm text-neutral-500"
+                className="text-sm text-neutral-500 dark:text-neutral-400"
               >
                 Remove photo
               </button>
             </div>
           </div>
         ) : (
-          <label className="self-start cursor-pointer rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 transition active:scale-[0.98] dark:border-green-900 dark:bg-green-950 dark:text-green-400">
-            📷 Add a photo
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              data-testid="photo-input"
-              onChange={(e) => {
-                void pickPhoto(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
+          // One button, two ways: the camera, or a photo already taken. Android's photo picker
+          // has no camera, so the camera gets its own input (capture opens it directly).
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPhotoMenu((v) => !v)}
+              aria-expanded={photoMenu}
+              className="cursor-pointer rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 transition active:scale-[0.98] dark:border-green-900 dark:bg-green-950 dark:text-green-400"
+            >
+              📷 Add a photo
+            </button>
+            {photoMenu &&
+              (
+                [
+                  ["Take a photo", { capture: "environment" as const }, "photo-camera"],
+                  ["Choose from gallery", {}, "photo-input"],
+                ] as const
+              ).map(([label, extra, testId]) => (
+                <label
+                  key={testId}
+                  className="cursor-pointer rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 transition active:scale-[0.98] dark:border-neutral-700 dark:text-neutral-200"
+                >
+                  {label}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    {...extra}
+                    className="sr-only"
+                    data-testid={testId}
+                    onChange={(e) => {
+                      setPhotoMenu(false);
+                      void pickPhoto(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              ))}
+          </div>
         ))}
       {stage !== "review" && stage !== "saving" && (
         <button
@@ -347,12 +373,12 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
             + Add item
           </button>
           {notes && (
-            <p dir="auto" className="text-sm text-neutral-500">
+            <p dir="auto" className="text-sm text-neutral-500 dark:text-neutral-400">
               {notes}
             </p>
           )}
           {estimateError && (
-            <div role="alert" className="flex items-center justify-between gap-3 text-sm text-red-600">
+            <div role="alert" className="flex items-center justify-between gap-3 text-sm text-red-600 dark:text-red-400">
               <span>{estimateError}</span>
               <button onClick={flush} className="rounded-lg border border-red-200 px-3 py-1">
                 Retry
@@ -360,7 +386,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
             </div>
           )}
           {rows.some((r) => r.notFound) && (
-            <p className="text-sm text-red-700">
+            <p className="text-sm text-red-700 dark:text-red-400">
               Some items aren&apos;t in the nutrition databases. Rename them or type their calories to save.
             </p>
           )}
@@ -371,7 +397,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
             </span>
           </div>
           {ready && (
-            <p className="-mt-2 text-end text-xs text-neutral-500" data-testid="meal-macros">
+            <p className="-mt-2 text-end text-xs text-neutral-500 dark:text-neutral-400" data-testid="meal-macros">
               {(({ protein, carbs, fat }) => `Protein ${protein} g · Carbs ${carbs} g · Fat ${fat} g`)(totalMacros(rows))}
             </p>
           )}
@@ -400,7 +426,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
               type="button"
               onClick={remove}
               disabled={busy}
-              className="rounded-xl border border-red-200 py-2 text-sm text-red-600 disabled:opacity-50 dark:border-red-900"
+              className="rounded-xl border border-red-200 py-2 text-sm text-red-600 disabled:opacity-50 dark:border-red-900 dark:text-red-400"
             >
               Delete meal
             </button>
@@ -409,7 +435,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
       )}
 
       {error && (
-        <div role="alert" className="flex flex-col gap-2 text-sm text-red-600">
+        <div role="alert" className="flex flex-col gap-2 text-sm text-red-600 dark:text-red-400">
           <p>{error}</p>
           {stage === "idle" && (
             <div className="flex gap-2">

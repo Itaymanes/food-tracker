@@ -25,19 +25,19 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
         </div>
       </header>
 
-      {saved && <p className="text-sm text-green-700">Saved.</p>}
+      {saved && <p className="text-sm text-green-700 dark:text-green-400">Saved.</p>}
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           Check the values (target 800–6,000 kcal, weight 30–300 kg) and save again.
         </p>
       )}
 
       <form action={saveProfileAction} className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-neutral-900">
-        <label className="flex flex-col gap-1 text-sm text-neutral-500">
+        <label className="flex flex-col gap-1 text-sm text-neutral-500 dark:text-neutral-400">
           Daily target (kcal)
           <input name="dailyTargetKcal" type="number" inputMode="numeric" required defaultValue={target ?? ""} placeholder="e.g. 2000" className={field} />
         </label>
-        <label className="flex flex-col gap-1 text-sm text-neutral-500">
+        <label className="flex flex-col gap-1 text-sm text-neutral-500 dark:text-neutral-400">
           Today&apos;s weight (kg, optional)
           <input name="weightKg" type="number" step="0.1" inputMode="decimal" placeholder={weights[0] ? String(weights[0].weightKg) : ""} className={field} />
         </label>
@@ -46,7 +46,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
 
       {weights.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium text-neutral-500">Weight</h2>
+          <h2 className="text-sm font-medium text-neutral-500 dark:text-neutral-400">Weight</h2>
           <ul className="flex flex-col divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm dark:divide-neutral-800 dark:bg-neutral-900" data-testid="weights">
             {weights.map((w) => (
               <li key={w.date} className="flex justify-between p-3 text-sm">

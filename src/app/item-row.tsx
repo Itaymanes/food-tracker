@@ -61,10 +61,10 @@ export function ItemRow({
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex items-center justify-between gap-3 text-start">
         <span dir="auto" className={`min-w-0 ${unnamed ? "text-neutral-400" : ""}`}>
           {unnamed ? "New item" : [row.quantity, row.unit, row.name].filter((p) => p !== null && p !== undefined && p !== "").join(" ")}
-          {row.answer && <span className="text-neutral-500" data-testid="item-answer"> · {row.answer.choice}</span>}
+          {row.answer && <span className="text-neutral-500 dark:text-neutral-400" data-testid="item-answer"> · {row.answer.choice}</span>}
         </span>
         {unnamed ? null : row.notFound ? (
-          <span className="shrink-0 rounded-full bg-red-50 px-2 text-xs text-red-700" data-testid="item-not-found">
+          <span className="shrink-0 rounded-full bg-red-50 px-2 text-xs text-red-700 dark:text-red-400 dark:bg-red-950" data-testid="item-not-found">
             not found
           </span>
         ) : row.kcal === null ? (
@@ -83,7 +83,7 @@ export function ItemRow({
         </p>
       )}
       {row.notFound && !open && (
-        <p className="text-xs text-red-700">Not in the nutrition databases: tap to rename it or type the calories.</p>
+        <p className="text-xs text-red-700 dark:text-red-400">Not in the nutrition databases: tap to rename it or type the calories.</p>
       )}
 
       {question && (
@@ -100,14 +100,14 @@ export function ItemRow({
                 className="rounded-full border border-amber-200 px-3 py-1 text-sm dark:border-amber-900"
               >
                 <bdi>{o.label}</bdi>
-                {o.kcal !== null && <span className="text-neutral-500"> · {o.kcal} kcal</span>}
+                {o.kcal !== null && <span className="text-neutral-500 dark:text-neutral-400"> · {o.kcal} kcal</span>}
               </button>
             ))}
             {!open && (
               <button
                 type="button"
                 onClick={onToggle}
-                className="rounded-full border border-neutral-200 px-3 py-1 text-sm text-neutral-500 dark:border-neutral-700"
+                className="rounded-full border border-neutral-200 px-3 py-1 text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-400"
               >
                 other…
               </button>
@@ -139,7 +139,7 @@ function Editor({
 
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/50" data-testid="item-editor">
-      <label className="flex flex-col gap-1 text-xs text-neutral-500">
+      <label className="flex flex-col gap-1 text-xs text-neutral-500 dark:text-neutral-400">
         Item
         <input
           dir="auto"
@@ -154,7 +154,7 @@ function Editor({
       </label>
 
       <div className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-1 text-xs text-neutral-500">
+        <div className="flex flex-col gap-1 text-xs text-neutral-500 dark:text-neutral-400">
           Amount
           <div className="flex items-center gap-1">
             <button
@@ -187,7 +187,7 @@ function Editor({
             </button>
           </div>
         </div>
-        <label className="flex flex-col gap-1 text-xs text-neutral-500">
+        <label className="flex flex-col gap-1 text-xs text-neutral-500 dark:text-neutral-400">
           Unit
           <input
             dir="auto"
@@ -209,7 +209,7 @@ function Editor({
       </div>
 
       <div className="grid grid-cols-2 items-end gap-2">
-        <label className="flex flex-col gap-1 text-xs text-neutral-500">
+        <label className="flex flex-col gap-1 text-xs text-neutral-500 dark:text-neutral-400">
           Calories (optional)
           <input
             aria-label="calories"
@@ -228,14 +228,14 @@ function Editor({
         <button
           type="button"
           onClick={onDelete}
-          className="h-9 rounded-lg border border-red-200 text-sm text-red-600 dark:border-red-900"
+          className="h-9 rounded-lg border border-red-200 text-sm text-red-600 dark:border-red-900 dark:text-red-400"
         >
           Delete item
         </button>
       </div>
 
       {row.foodRefs && row.foodRefs.length > 0 ? (
-        <div className="flex flex-col gap-0.5 text-xs text-neutral-500" data-testid="item-basis">
+        <div className="flex flex-col gap-0.5 text-xs text-neutral-500 dark:text-neutral-400" data-testid="item-basis">
           <p dir="auto">{row.basis?.split(" · ")[0]}</p>
           {row.foodRefs.map((r) => (
             <p key={r.id}>
@@ -246,12 +246,12 @@ function Editor({
         </div>
       ) : (
         row.basis && (
-          <p dir="auto" className="text-xs text-neutral-500" data-testid="item-basis">
+          <p dir="auto" className="text-xs text-neutral-500 dark:text-neutral-400" data-testid="item-basis">
             {row.basis}
           </p>
         )
       )}
-      {row.kcalOverride && <p className="text-xs text-neutral-500">Calories set by you. Clear the field to estimate again.</p>}
+      {row.kcalOverride && <p className="text-xs text-neutral-500 dark:text-neutral-400">Calories set by you. Clear the field to estimate again.</p>}
     </div>
   );
 }

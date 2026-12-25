@@ -22,7 +22,7 @@ export default async function Usage() {
           Profile
         </Link>
       </header>
-      <p className="text-sm text-neutral-500" data-testid="usage-total">
+      <p className="text-sm text-neutral-500 dark:text-neutral-400" data-testid="usage-total">
         Last 14 days: {total.calls} calls · {total.in.toLocaleString()} tokens in · {total.out.toLocaleString()} tokens out.
         Limit: {RATE_LIMIT} calls per 10 minutes.
       </p>
@@ -46,7 +46,7 @@ export default async function Usage() {
                 <td className="p-2">{r.step}</td>
                 <td className="p-2 text-end">
                   {r.calls}
-                  {r.failed > 0 && <span className="text-red-600"> ({r.failed} failed)</span>}
+                  {r.failed > 0 && <span className="text-red-600 dark:text-red-400"> ({r.failed} failed)</span>}
                 </td>
                 <td className="p-2 text-end">
                   {r.inputTokens.toLocaleString()} / {r.outputTokens.toLocaleString()}

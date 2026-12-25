@@ -45,7 +45,7 @@ export function SummaryPanel({ start, initial, canWrite }: { start: string; init
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           {error}
         </p>
       )}
@@ -55,7 +55,7 @@ export function SummaryPanel({ start, initial, canWrite }: { start: string; init
           disabled={busy}
           className={
             summary
-              ? "self-start text-sm text-green-700 disabled:opacity-50"
+              ? "self-start text-sm text-green-700 disabled:opacity-50 dark:text-green-400"
               : "rounded-2xl bg-green-600 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50 disabled:opacity-50"
           }
         >

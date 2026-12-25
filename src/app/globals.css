@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  /* Native controls (inputs, selects, scrollbars) follow the theme too. */
+  color-scheme: light dark;
   --background: #f2f6f1;
   --foreground: #171717;
 }
