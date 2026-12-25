@@ -9,5 +9,6 @@ export async function GET(req: Request) {
   if (!email) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const date = new URL(req.url).searchParams.get("date");
   if (!isIsoDate(date)) return NextResponse.json({ error: "invalid date" }, { status: 400 });
-  return NextResponse.json(await stepsForDay(email, date));
+  const fresh = new URL(req.url).searchParams.get("fresh") === "1";
+  return NextResponse.json(await stepsForDay(email, date, fresh), { headers: { "Cache-Control": "no-store" } });
 }

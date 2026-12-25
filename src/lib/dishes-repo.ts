@@ -40,9 +40,9 @@ export async function findDishesInText(userId: number, text: string) {
   return dishesInText(dishes, text);
 }
 
-/** The person's 20 most eaten foods and dishes over the last six months, recent meals weighing more. */
+/** The person's 20 most eaten foods and dishes over the last 4 weeks, recent meals weighing more. */
 export async function getFrequentFoods(userId: number) {
-  const since = new Date(Date.now() - 183 * 24 * 3600 * 1000);
+  const since = new Date(Date.now() - 28 * 24 * 3600 * 1000);
   const [items, saved] = await Promise.all([
     getDb()
       .select({ mealId: mealItems.mealId, name: mealItems.name, quantity: mealItems.quantity, unit: mealItems.unit, partOf: mealItems.partOf, eatenAt: meals.eatenAt })
