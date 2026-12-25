@@ -52,3 +52,41 @@ export function describeDish(d: { name: string; ingredients: DishIngredient[] })
   );
   return `${d.name}: ${parts.join(", ")}`;
 }
+
+export type FrequentFood = { name: string; text: string; count: number };
+
+type HistoryItem = { mealId: number; name: string; quantity: number | null; unit: string | null; partOf: string | null };
+
+/**
+ * The person's most eaten foods and dishes, from their meals newest first. A dish counts once
+ * per meal, with its additions ("coffee" + "milk [part of coffee]" is one "coffee"). `text` is
+ * what goes into the box: the dish's name when there is a saved version of it (the parser fills
+ * in the recipe), otherwise the latest time's items with their amounts.
+ */
+export function frequentFoods(items: HistoryItem[], savedDishKeys: Set<string>, limit = 20): FrequentFood[] {
+  const byKey = new Map<string, { name: string; count: number; first: number; latest: HistoryItem[] }>();
+  const byMeal = new Map<number, HistoryItem[]>();
+  for (const i of items) byMeal.set(i.mealId, [...(byMeal.get(i.mealId) ?? []), i]);
+  let order = 0;
+  for (const meal of byMeal.values()) {
+    const groups = new Map<string, HistoryItem[]>();
+    for (const i of meal) {
+      const k = dishKey(i.partOf || i.name);
+      if (k) groups.set(k, [...(groups.get(k) ?? []), i]);
+    }
+    for (const [k, group] of groups) {
+      const seen = byKey.get(k);
+      if (seen) seen.count++;
+      else byKey.set(k, { name: group[0].partOf || group[0].name, count: 1, first: order++, latest: group });
+    }
+  }
+  const amount = (i: HistoryItem) => [i.quantity ?? "", i.unit ?? "", i.name].filter((p) => p !== "").join(" ");
+  return [...byKey.entries()]
+    .sort(([, a], [, b]) => b.count - a.count || a.first - b.first)
+    .slice(0, limit)
+    .map(([k, f]) => ({
+      name: f.name,
+      count: f.count,
+      text: f.latest.length > 1 && savedDishKeys.has(k) ? f.name : f.latest.map(amount).join(", "),
+    }));
+}

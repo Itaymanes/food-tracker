@@ -1,6 +1,7 @@
 "use client";
 
 import { CameraSheet } from "./camera-sheet";
+import { FrequentFoodsList, FrequentFoodsToggle } from "./frequent-foods";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MEAL_TYPES, totalKcal, totalMacros, type Estimate, type MealItem } from "@/lib/meal";
@@ -42,6 +43,7 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
   /** A barcode the phone read from the photo (Android Chrome), sent along to be looked up. */
   const [barcode, setBarcode] = useState<string | null>(null);
   const [photoMenu, setPhotoMenu] = useState(false);
+  const [frequentOpen, setFrequentOpen] = useState(false);
   const [initialRows] = useState<Row[]>(() => (meal ? fromSaved(meal.items) : []));
   const [rows, setRows] = useState<Row[]>(initialRows);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -306,14 +308,27 @@ export function MealEntry({ meal, date }: { meal?: SavedMeal; date?: string }) {
             </div>
           </div>
         ) : (
-          // One button: the in-app camera opens at once, with the gallery next to the shutter.
-          <button
-            type="button"
-            onClick={() => setPhotoMenu(true)}
-            className="cursor-pointer self-start rounded-full border border-orange-200 bg-orange-100 px-3 py-1.5 text-sm font-medium text-orange-700 transition active:scale-[0.98] dark:border-orange-900 dark:bg-orange-950 dark:text-orange-400"
-          >
-            📷 Add a photo
-          </button>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* One button: the in-app camera opens at once, with the gallery next to the shutter. */}
+              <button
+                type="button"
+                onClick={() => setPhotoMenu(true)}
+                className="cursor-pointer rounded-full border border-orange-200 bg-orange-100 px-3 py-1.5 text-sm font-medium text-orange-700 transition active:scale-[0.98] dark:border-orange-900 dark:bg-orange-950 dark:text-orange-400"
+              >
+                📷 Add a photo
+              </button>
+              <FrequentFoodsToggle open={frequentOpen} onToggle={() => setFrequentOpen((v) => !v)} />
+            </div>
+            {frequentOpen && (
+              <FrequentFoodsList
+                onPick={(add) => {
+                  setText((t) => (t.trim() ? `${t.trim().replace(/[,،]$/, "")}, ${add}` : add));
+                  inputChanged();
+                }}
+              />
+            )}
+          </div>
         ))}
       {photoMenu && (
         <CameraSheet

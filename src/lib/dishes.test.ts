@@ -22,3 +22,25 @@ describe("dishes", () => {
     expect(names("pastasciutta")).toEqual([]);
   });
 });
+
+describe("frequentFoods", () => {
+  const it_ = (mealId: number, name: string, quantity: number | null, unit: string | null, partOf: string | null = null) => ({ mealId, name, quantity, unit, partOf });
+  it("ranks by meals eaten in, newest version first, dishes by name", async () => {
+    const { frequentFoods } = await import("./dishes");
+    const f = frequentFoods(
+      [
+        it_(3, "coffee", 1, "cup"), it_(3, "milk", 2, "tbsp", "coffee"),
+        it_(3, "rice noodles", 200, "g", "Pad Thai"), it_(3, "oil", 3, "tbsp", "Pad Thai"),
+        it_(2, "coffee", 1, "cup"), it_(2, "milk", 4, "tbsp", "coffee"),
+        it_(2, "apple", 1, null),
+        it_(1, "coffee", 1, "cup"),
+      ],
+      new Set(["pad thai"]),
+    );
+    expect(f).toEqual([
+      { name: "coffee", count: 3, text: "1 cup coffee, 2 tbsp milk" },
+      { name: "Pad Thai", count: 1, text: "Pad Thai" },
+      { name: "apple", count: 1, text: "1 apple" },
+    ]);
+  });
+});

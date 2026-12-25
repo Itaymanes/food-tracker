@@ -1,8 +1,8 @@
 import "server-only";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { userDishes } from "@/db/schema";
-import { dishKey, dishesFromItems, dishesInText } from "@/lib/dishes";
+import { mealItems, meals, userDishes } from "@/db/schema";
+import { dishKey, dishesFromItems, dishesInText, frequentFoods } from "@/lib/dishes";
 
 type Db = ReturnType<typeof getDb>;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -38,4 +38,20 @@ export async function findDishesInText(userId: number, text: string) {
     .orderBy(desc(userDishes.updatedAt))
     .limit(300);
   return dishesInText(dishes, text);
+}
+
+/** The person's 20 most eaten foods and dishes over the last six months. */
+export async function getFrequentFoods(userId: number) {
+  const since = new Date(Date.now() - 183 * 24 * 3600 * 1000);
+  const [items, saved] = await Promise.all([
+    getDb()
+      .select({ mealId: mealItems.mealId, name: mealItems.name, quantity: mealItems.quantity, unit: mealItems.unit, partOf: mealItems.partOf })
+      .from(mealItems)
+      .innerJoin(meals, eq(meals.id, mealItems.mealId))
+      .where(and(eq(meals.userId, userId), eq(meals.status, "saved"), gte(meals.eatenAt, since)))
+      .orderBy(desc(meals.eatenAt), asc(mealItems.position))
+      .limit(5000),
+    getDb().select({ nameKey: userDishes.nameKey }).from(userDishes).where(eq(userDishes.userId, userId)),
+  ]);
+  return frequentFoods(items, new Set(saved.map((d) => d.nameKey)));
 }
