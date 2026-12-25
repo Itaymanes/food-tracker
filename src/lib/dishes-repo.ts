@@ -40,12 +40,12 @@ export async function findDishesInText(userId: number, text: string) {
   return dishesInText(dishes, text);
 }
 
-/** The person's 20 most eaten foods and dishes over the last six months. */
+/** The person's 20 most eaten foods and dishes over the last six months, recent meals weighing more. */
 export async function getFrequentFoods(userId: number) {
   const since = new Date(Date.now() - 183 * 24 * 3600 * 1000);
   const [items, saved] = await Promise.all([
     getDb()
-      .select({ mealId: mealItems.mealId, name: mealItems.name, quantity: mealItems.quantity, unit: mealItems.unit, partOf: mealItems.partOf })
+      .select({ mealId: mealItems.mealId, name: mealItems.name, quantity: mealItems.quantity, unit: mealItems.unit, partOf: mealItems.partOf, eatenAt: meals.eatenAt })
       .from(mealItems)
       .innerJoin(meals, eq(meals.id, mealItems.mealId))
       .where(and(eq(meals.userId, userId), eq(meals.status, "saved"), gte(meals.eatenAt, since)))

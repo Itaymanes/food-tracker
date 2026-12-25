@@ -44,3 +44,17 @@ describe("frequentFoods", () => {
     ]);
   });
 });
+
+describe("frequentFoods ranking", () => {
+  it("lets recent habits outrank old ones", async () => {
+    const { frequentFoods } = await import("./dishes");
+    const now = new Date("2026-12-25T12:00:00Z");
+    const day = (d: number) => new Date(now.getTime() - d * 86_400_000);
+    const items = [
+      // granola: 3 times this week; toast: 5 times, four months ago
+      ...[1, 2, 3].map((d) => ({ mealId: d, name: "granola", quantity: 50, unit: "g", partOf: null, eatenAt: day(d) })),
+      ...[120, 121, 122, 123, 124].map((d) => ({ mealId: d, name: "toast", quantity: 1, unit: "slice", partOf: null, eatenAt: day(d) })),
+    ];
+    expect(frequentFoods(items, new Set(), 20, now).map((f) => [f.name, f.count])).toEqual([["granola", 3], ["toast", 5]]);
+  });
+});

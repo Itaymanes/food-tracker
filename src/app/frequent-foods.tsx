@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import type { FrequentFood } from "@/lib/dishes";
 
 /**
- * "My usual": a toggle that opens this person's 20 most eaten foods and dishes. Tapping one
- * adds it to the meal text, with the usual amounts (a saved dish just by name).
+ * "My usual": a toggle that opens this person's 20 most eaten foods and dishes, as a list that
+ * is rebuilt from their meals each time it opens (recent meals count more). Tapping one adds it
+ * to the meal text, with the usual amounts (a saved dish just by name).
  */
 export function FrequentFoodsToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
@@ -45,26 +46,45 @@ export function FrequentFoodsList({ onPick }: { onPick: (text: string) => void }
   if (!foods.length)
     return <p className="text-sm text-stone-500 dark:text-stone-400">Foods and dishes you log will show up here, most eaten first.</p>;
   return (
-    <div className="flex flex-wrap gap-2" data-testid="frequent-list">
-      {foods.map((f) => (
-        <button
-          key={f.name}
-          type="button"
-          title={f.text}
-          onClick={() => {
-            onPick(f.text);
-            setPicked((p) => new Set(p).add(f.name));
-          }}
-          className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition active:scale-[0.97] ${
-            picked.has(f.name)
-              ? "border-orange-400 bg-orange-50 text-orange-800 dark:border-orange-700 dark:bg-orange-950 dark:text-orange-300"
-              : "border-stone-200 bg-white text-stone-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
-          }`}
-        >
-          <span dir="auto">{picked.has(f.name) ? "✓ " : ""}{f.name}</span>
-          <span className="text-xs text-stone-400">×{f.count}</span>
-        </button>
-      ))}
-    </div>
+    <ul
+      className="flex max-h-80 flex-col divide-y divide-stone-100 overflow-y-auto rounded-2xl border border-stone-200 dark:divide-stone-800 dark:border-stone-700"
+      data-testid="frequent-list"
+    >
+      {foods.map((f) => {
+        const added = picked.has(f.name);
+        return (
+          <li key={f.name}>
+            <button
+              type="button"
+              onClick={() => {
+                onPick(f.text);
+                setPicked((p) => new Set(p).add(f.name));
+              }}
+              className="flex w-full items-center gap-3 px-3 py-2.5 text-start transition active:bg-orange-50 dark:active:bg-orange-950"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-medium" dir="auto">
+                  {f.name}
+                </span>
+                {f.text !== f.name && (
+                  <span className="truncate text-xs text-stone-500 dark:text-stone-400" dir="auto">
+                    {f.text}
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0 text-xs text-stone-400">×{f.count}</span>
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+                  added ? "bg-orange-500 text-white" : "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-400"
+                }`}
+                aria-hidden
+              >
+                {added ? "✓" : "+"}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
