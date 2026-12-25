@@ -141,3 +141,29 @@ export const mealFeedback = pgTable("meal_feedback", {
   questionsAnswered: integer("questions_answered").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("meal_feedback_user_time_idx").on(t.userId, t.createdAt)]);
+
+/**
+ * A person's Garmin Connect personal API key (theirs alone), encrypted (lib/secret-box.ts),
+ * and the latest access token made from it (valid 24 hours).
+ */
+export const garminConnections = pgTable("garmin_connections", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  keyEnc: text("key_enc").notNull(),
+  tokenEnc: text("token_enc"),
+  tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Steps per day from Garmin, kept so the day page doesn't ask Garmin every time. */
+export const dailySteps = pgTable("daily_steps", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  steps: integer("steps").notNull(),
+  stepGoal: integer("step_goal"),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("daily_steps_user_date_idx").on(t.userId, t.date)]);

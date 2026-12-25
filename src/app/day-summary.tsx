@@ -1,10 +1,14 @@
+import { DaySteps } from "./day-steps";
+
 /** The day's calories against the target (a ring) and where they came from (macro bars). */
 export function DaySummary({
+  date,
   name,
   totalKcal,
   target,
   macros,
 }: {
+  date: string;
   name: string | null;
   totalKcal: number;
   target: number | null;
@@ -66,6 +70,7 @@ export function DaySummary({
           ) : (
             <p className="text-lg font-semibold leading-tight">eaten today</p>
           )}
+          <DaySteps date={date} />
         </div>
       </div>
       <div className="mt-5 grid grid-cols-3 gap-3" data-testid="day-macros">

@@ -67,7 +67,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <SignOutButton className="whitespace-nowrap px-2 py-1.5 text-neutral-400" />
           </div>
         </div>
-        <DaySummary name={name} totalKcal={day.totalKcal} target={target} macros={day.macros} />
+        <DaySummary date={date} name={name} totalKcal={day.totalKcal} target={target} macros={day.macros} />
         {!isToday && (
           <Link href="/" className="self-center text-sm font-medium text-green-700 dark:text-green-400">
             Back to today
