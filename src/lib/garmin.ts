@@ -71,3 +71,15 @@ export function readDay(json: unknown): GarminDay | null {
   };
   return day.steps === null && day.totalKcal === null ? null : day;
 }
+
+/** Steps alone, from Garmin's daily steps statistics (a second source when the summary has none). */
+export async function garminDaySteps(token: string, date: string): Promise<{ steps: number | null; stepGoal: number | null }> {
+  const res = await fetch(`${BASE}/usersummary-service/stats/steps/daily/${date}/${date}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "*/*" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new GarminError(`Garmin steps ${res.status}`, res.status);
+  const rows = (await res.json()) as { calendarDate?: string; totalSteps?: number | null; stepGoal?: number | null }[];
+  const row = Array.isArray(rows) ? rows.find((r) => r.calendarDate === date) ?? rows[0] : undefined;
+  return { steps: num(row?.totalSteps), stepGoal: num(row?.stepGoal) };
+}

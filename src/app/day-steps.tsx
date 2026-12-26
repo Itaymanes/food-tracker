@@ -39,7 +39,7 @@ export function DaySteps({ date }: { date: string }) {
         Garmin key needs renewing
       </a>
     );
-  if (data.steps === null && data.totalKcal === null) return null;
+  const empty = data.steps === null && data.totalKcal === null;
   const time = data.updatedAt
     ? new Date(data.updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" })
     : null;
@@ -67,7 +67,7 @@ export function DaySteps({ date }: { date: string }) {
         className="self-start text-xs text-stone-500 underline decoration-dotted disabled:no-underline dark:text-stone-400"
         data-testid="steps-refresh"
       >
-        {loading ? "Updating from Garmin…" : `Garmin · updated ${time ?? "—"} ↻`}
+        {loading ? "Updating from Garmin…" : empty ? "No Garmin data for this day yet ↻" : `Garmin · updated ${time ?? "—"} ↻`}
       </button>
     </>
   );

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { dailySteps, garminConnections } from "@/db/schema";
 import { localDate } from "@/lib/dates";
-import { GarminError, garminDay, garminToken, type GarminDay } from "@/lib/garmin";
+import { GarminError, garminDay, garminDaySteps, garminToken, type GarminDay } from "@/lib/garmin";
 import { getOrCreateUser } from "@/lib/meals-repo";
 import { open, seal } from "@/lib/secret-box";
 
@@ -69,7 +69,17 @@ export async function stepsForDay(email: string, date: string, fresh = false): P
         .set({ tokenEnc: seal(fresh.token), tokenExpiresAt: fresh.expiresAt })
         .where(eq(garminConnections.userId, user.id));
     }
-    const day = await garminDay(token, date);
+    let day = await garminDay(token, date);
+    // The daily summary can lag or be empty; Garmin's steps statistics are a second source.
+    if (!day || day.steps === null) {
+      const extra = await garminDaySteps(token, date).catch((e) => {
+        console.error("[garmin] steps stats failed:", e instanceof Error ? e.message : e);
+        return null;
+      });
+      if (extra?.steps !== null && extra?.steps !== undefined)
+        day = { ...(day ?? EMPTY), steps: extra.steps, stepGoal: day?.stepGoal ?? extra.stepGoal };
+    }
+    console.log(`[garmin] user=${user.id} date=${date} steps=${day?.steps ?? "none"} kcal=${day?.totalKcal ?? "none"} active=${day?.activeKcal ?? "none"}`);
     if (!day) return { connected: true, ...fromRow(stored), updatedAt: stored?.fetchedAt.toISOString() };
     const values = { steps: day.steps ?? 0, stepGoal: day.stepGoal, totalKcal: day.totalKcal, activeKcal: day.activeKcal };
     await db
